@@ -1,0 +1,22 @@
+{
+ "data": {
+  "id": "27238",
+  "type": "offers",
+  "attributes": {
+   "name": "Amazon India",
+   "unique_identifier": "amazon",
+   "cashback": {
+    "payment_type": "percent",
+    "amount": "0",
+    "details": "",
+    "strike_out_value": 0
+   },
+   "image_url": "https://asset51.ckassets.com/resources/image/stores/amazon-1735629515.jpg"
+  }
+ },
+ "included": [
+  {
+   "secondary_cashback": []
+  }
+ ]
+}

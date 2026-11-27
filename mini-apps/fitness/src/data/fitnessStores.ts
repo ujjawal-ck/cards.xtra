@@ -1,0 +1,53 @@
+/**
+ * fitnessStores.ts — which CashKaro stores this app shows, and how they are
+ * grouped.
+ *
+ * This list only says WHICH stores count as fitness stores. Everything a user
+ * sees about a store (rate, logo, terms, tracking link) comes live from the
+ * CashKaro API. A store the API doesn't return, or returns at 0%, is hidden.
+ *
+ * Slugs are CashKaro offer `unique_identifier`s on the mini-app API
+ * (checked against production on 27 Nov 2026).
+ */
+
+export type StoreKind = 'supplements' | 'wellness' | 'marketplace';
+
+export interface FitnessStoreEntry {
+  slug: string;
+  kind: StoreKind;
+  /** Display name. The API's names carry internal suffixes ("… Perks"). */
+  name: string;
+  /** Where the API lists the store: a category slug, or its own store page. */
+  source: 'health-beauty' | 'store-page';
+  /** Sells many brands, so its headline rate may not apply to every brand. */
+  multiBrand: boolean;
+}
+
+/** API category that holds most fitness stores on the mini-app API. */
+export const FITNESS_CATEGORY = 'health-beauty';
+
+export const FITNESS_STORES: FitnessStoreEntry[] = [
+  { slug: 'muscleblaze-coupon-codes-perks', kind: 'supplements', name: 'MuscleBlaze', source: 'health-beauty', multiBrand: false },
+  { slug: 'nutrabay-coupon-codes-perks', kind: 'supplements', name: 'Nutrabay', source: 'health-beauty', multiBrand: true },
+  { slug: 'hyugalife-coupons-perks', kind: 'supplements', name: 'Hyugalife', source: 'health-beauty', multiBrand: true },
+  { slug: 'healthkart-perks', kind: 'supplements', name: 'HealthKart', source: 'health-beauty', multiBrand: true },
+  { slug: 'muscletech-coupon-perks', kind: 'supplements', name: 'MuscleTech', source: 'health-beauty', multiBrand: false },
+  { slug: 'fuel-one-coupons-perks', kind: 'supplements', name: 'Fuel One', source: 'health-beauty', multiBrand: false },
+  { slug: 'hk-vitals-coupons-perks', kind: 'wellness', name: 'HK Vitals', source: 'health-beauty', multiBrand: false },
+  { slug: 'truebasics-coupons-perks', kind: 'wellness', name: 'TrueBasics', source: 'health-beauty', multiBrand: false },
+  { slug: 'nutriburst-india-coupons-perks', kind: 'wellness', name: 'Nutriburst', source: 'health-beauty', multiBrand: false },
+  { slug: 'flipkart', kind: 'marketplace', name: 'Flipkart', source: 'store-page', multiBrand: true },
+  { slug: 'amazon', kind: 'marketplace', name: 'Amazon', source: 'store-page', multiBrand: true },
+];
+
+export const STORE_KIND_LABEL: Record<StoreKind, string> = {
+  supplements: 'Protein & supplements',
+  wellness: 'Vitamins & wellness',
+  marketplace: 'Marketplaces',
+};
+
+export const STORE_KINDS: StoreKind[] = ['supplements', 'wellness', 'marketplace'];
+
+export function storeEntry(slug: string): FitnessStoreEntry | undefined {
+  return FITNESS_STORES.find((s) => s.slug === slug);
+}

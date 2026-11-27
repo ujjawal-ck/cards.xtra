@@ -1,0 +1,13 @@
+{
+  "name": "gainkaro-bff",
+  "private": true,
+  "type": "module",
+  "description": "Server that holds the CashKaro key for the GainKaro app",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node dev.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

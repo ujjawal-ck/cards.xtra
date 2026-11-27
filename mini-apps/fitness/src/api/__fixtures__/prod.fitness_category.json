@@ -1,0 +1,612 @@
+{
+ "data": [
+  {
+   "id": "24384",
+   "type": "offers",
+   "attributes": {
+    "name": "BELLAVITA Perks",
+    "unique_identifier": "bella-vita-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "24",
+     "strike_out_value": 12
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/bella-vita-coupons-1735627845.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "22316",
+   "type": "offers",
+   "attributes": {
+    "name": "mCaffeine Perks",
+    "unique_identifier": "mcaffeine-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "18",
+     "strike_out_value": 10
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/mcaffeine-coupons-1735628969.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "26501",
+   "type": "offers",
+   "attributes": {
+    "name": "Foxtale Perks",
+    "unique_identifier": "foxtale-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "13.50",
+     "strike_out_value": 10
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/foxtale-coupons-1735635292.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "24578",
+   "type": "offers",
+   "attributes": {
+    "name": "HK Vitals Perks",
+    "unique_identifier": "hk-vitals-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "12",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/hk-vitals-coupons-1735637609.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "24692",
+   "type": "offers",
+   "attributes": {
+    "name": "Swiss Beauty Perks",
+    "unique_identifier": "swiss-beauty-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "15",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/swiss-beauty-coupons-1736340607.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "25697",
+   "type": "offers",
+   "attributes": {
+    "name": "PharmEasy Diagnostics Perks",
+    "unique_identifier": "pharmeasy-diagnostics-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "15",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/pharmeasy-diagnostics-1777374838.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "26502",
+   "type": "offers",
+   "attributes": {
+    "name": "Forest Essentials India Perks",
+    "unique_identifier": "forestessentialsindia-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "11.50",
+     "strike_out_value": 8
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/forestessentialsindia-coupons-1735628573.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "25787",
+   "type": "offers",
+   "attributes": {
+    "name": "Nutrabay Perks",
+    "unique_identifier": "nutrabay-coupon-codes-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "9",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/nutrabay-offers-test-1700645369.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "24391",
+   "type": "offers",
+   "attributes": {
+    "name": "Hyphen Perks",
+    "unique_identifier": "hyphen-coupon-codes-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "10",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/hyphen-coupon-codes-1777980437.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "26500",
+   "type": "offers",
+   "attributes": {
+    "name": "Hyugalife Perks",
+    "unique_identifier": "hyugalife-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "9",
+     "strike_out_value": 7
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/hyugalife-coupons-1735639138.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "25694",
+   "type": "offers",
+   "attributes": {
+    "name": "Nutriburst Perks",
+    "unique_identifier": "nutriburst-india-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "45",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/nutriburst-india-coupons-test-1750417964.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "24442",
+   "type": "offers",
+   "attributes": {
+    "name": "MuscleBlaze Perks",
+    "unique_identifier": "muscleblaze-coupon-codes-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "7",
+     "strike_out_value": 3
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/muscleblaze-coupon-codes-1735638355.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "26757",
+   "type": "offers",
+   "attributes": {
+    "name": "Nveda Perks",
+    "unique_identifier": "nveda-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "15",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/nveda-coupons-1782454098.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "17454",
+   "type": "offers",
+   "attributes": {
+    "name": "Kama Ayurveda Perks",
+    "unique_identifier": "kama-ayurveda-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "15",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/kamaayurveda-coupons-1726052887.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "26989",
+   "type": "offers",
+   "attributes": {
+    "name": "World of Asaya Perks",
+    "unique_identifier": "world-of-asaya-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "24",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/world-of-asaya-coupons-1782293862.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "26747",
+   "type": "offers",
+   "attributes": {
+    "name": "TM Perfumes Perks",
+    "unique_identifier": "tm-perfumes-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "8",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/tm-perfumes-coupons-1782732463.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "25172",
+   "type": "offers",
+   "attributes": {
+    "name": "Nature 4 Nature Perks",
+    "unique_identifier": "nature4nature-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "60",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/nature4nature-coupons-1750679015.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "24386",
+   "type": "offers",
+   "attributes": {
+    "name": "The Man Company Perks",
+    "unique_identifier": "themancompany-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "12",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/themancompany-coupons-hide-1735630188.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "24909",
+   "type": "offers",
+   "attributes": {
+    "name": "WoW Perks",
+    "unique_identifier": "buywow-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "12",
+     "strike_out_value": 10
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/buywow-coupons-1740393789.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "25228",
+   "type": "offers",
+   "attributes": {
+    "name": "Yaan Man Perks",
+    "unique_identifier": "yaan-man-mens-makeup-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "15",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/yaan-man-mens-makeup-test-1751362519.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "24618",
+   "type": "offers",
+   "attributes": {
+    "name": "Zandu Care Perks",
+    "unique_identifier": "zanducare-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "12",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/zanducare-coupons-1735638623.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "24390",
+   "type": "offers",
+   "attributes": {
+    "name": "HealthKart Perks",
+    "unique_identifier": "healthkart-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "2",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/healthkart-1735638256.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "25588",
+   "type": "offers",
+   "attributes": {
+    "name": "Nua Perks",
+    "unique_identifier": "nua-coupon-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "10.50",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/nua-coupon-1761802164.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "25300",
+   "type": "offers",
+   "attributes": {
+    "name": "MuscleTech Perks",
+    "unique_identifier": "muscletech-coupon-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "4.50",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/muscletech-coupon-1735638548.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "24581",
+   "type": "offers",
+   "attributes": {
+    "name": "Gabit Skincare Perks",
+    "unique_identifier": "gabit-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "18",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/gabit-coupons-1741360955.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "26000",
+   "type": "offers",
+   "attributes": {
+    "name": "CosIQ Perks",
+    "unique_identifier": "cosiq-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "15",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/cosiq-coupons-1761634790.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "24431",
+   "type": "offers",
+   "attributes": {
+    "name": "TrueBasics Perks",
+    "unique_identifier": "truebasics-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "5",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/truebasics-coupons-1735638385.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "25095",
+   "type": "offers",
+   "attributes": {
+    "name": "Soulflower Perks",
+    "unique_identifier": "soulflower-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "18",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/soulflower-coupons-1683627439.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "23412",
+   "type": "offers",
+   "attributes": {
+    "name": "Kerala Ayurveda Perks",
+    "unique_identifier": "kerala-ayurveda-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "18",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/kerala-ayurveda-coupons-1775652933.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "26585",
+   "type": "offers",
+   "attributes": {
+    "name": "Fuel One Perks",
+    "unique_identifier": "fuel-one-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "2.50",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/fuel-one-coupons-1771392357.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "18237",
+   "type": "offers",
+   "attributes": {
+    "name": "Be Neude Perks",
+    "unique_identifier": "be-neude-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "15",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/be-neude-coupons-1782741975.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "18449",
+   "type": "offers",
+   "attributes": {
+    "name": "Nourish Mantra Perks",
+    "unique_identifier": "nourish-mantra-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "40",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/nourish-mantra-coupons--1767607170.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "17368",
+   "type": "offers",
+   "attributes": {
+    "name": "Perfora Perks",
+    "unique_identifier": "perfora-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "9",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/perfora-coupons-1765540962.jpg",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "18460",
+   "type": "offers",
+   "attributes": {
+    "name": "SKINN Perks",
+    "unique_identifier": "titan-skinn-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "9",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/titan-skinn-coupons-1767784848.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "17329",
+   "type": "offers",
+   "attributes": {
+    "name": "Gritzo Perks",
+    "unique_identifier": "gritzo-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "5",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/gritzo-coupons-1765949345.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "16318",
+   "type": "offers",
+   "attributes": {
+    "name": "IBA Cosmetics Perks",
+    "unique_identifier": "iba-cosmetics-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "10.50",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/iba-cosmetics-coupons-1763622398.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "18711",
+   "type": "offers",
+   "attributes": {
+    "name": "Brillare Perks",
+    "unique_identifier": "brillare-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "30",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/brillare-coupons-1772104361.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  },
+  {
+   "id": "21154",
+   "type": "offers",
+   "attributes": {
+    "name": "MyMuse Perks",
+    "unique_identifier": "my-muse-coupons-perks",
+    "cashback": {
+     "payment_type": "percent",
+     "amount": "8",
+     "strike_out_value": 0
+    },
+    "image_url": "https://asset51.ckassets.com/resources/image/stores/my-muse-coupons-1774958169.png",
+    "secondary_cashback_count": 0,
+    "coupons_count": 0
+   }
+  }
+ ]
+}

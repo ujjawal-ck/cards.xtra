@@ -1,0 +1,50 @@
+{
+ "data": {
+  "id": "10043240",
+  "type": "offers",
+  "attributes": {
+   "name": "Flipkart CB  Live Paytm",
+   "unique_identifier": "flipkart",
+   "cashback": {
+    "payment_type": "percent",
+    "amount": "3",
+    "details": "Cashback on Kids' Footwear",
+    "strike_out_value": 0
+   },
+   "image_url": "https://asset51.ckassets.com/resources/image/stores/flipkart-1768222060.png"
+  }
+ },
+ "included": [
+  {
+   "secondary_cashback": [
+    {
+     "type": "secondary_cashback",
+     "id": "170525",
+     "attributes": {
+      "payment_type": "percent",
+      "amount": "2.40",
+      "details": "Cashback on Fashion & Lifestyle"
+     }
+    },
+    {
+     "type": "secondary_cashback",
+     "id": "170576",
+     "attributes": {
+      "payment_type": "percent",
+      "amount": "1.50",
+      "details": "Cashback on Books & General Merchandise (Beauty, Auto accessories, Toys, Personal Care, Books & Media, Baby Care, Sports, Pet Supplies, Food & Nutrition)"
+     }
+    },
+    {
+     "type": "secondary_cashback",
+     "id": "171288",
+     "attributes": {
+      "payment_type": "percent",
+      "amount": "0.90",
+      "details": "Cashback upto ₹60 on Soundbars, Earbuds, Automobiles & accessories , Storage Devices, Laptops, Tablets, Cameras & accessories, Computers & accessories and Personal Healthcare Appliances."
+     }
+    }
+   ]
+  }
+ ]
+}

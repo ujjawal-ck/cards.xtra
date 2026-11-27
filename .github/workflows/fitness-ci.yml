@@ -1,0 +1,43 @@
+# CI for the GainKaro fitness app in mini-apps/fitness (type check + tests).
+# Runs only when that folder changes. Moves to the app's own repo later.
+name: Fitness app CI
+
+on:
+  push:
+    branches: ['**']
+    paths: ['mini-apps/fitness/**', '.github/workflows/fitness-ci.yml']
+  pull_request:
+    paths: ['mini-apps/fitness/**', '.github/workflows/fitness-ci.yml']
+
+concurrency:
+  group: fitness-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mini-apps/fitness
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mini-apps/fitness/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit + contract-fixture tests
+        run: npx jest --ci
+
+      - name: BFF tests
+        working-directory: mini-apps/fitness/bff
+        run: npm test
