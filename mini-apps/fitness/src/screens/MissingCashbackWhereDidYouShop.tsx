@@ -19,7 +19,7 @@ import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatus
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Text, Divider, BrandLogoTile } from '../atoms';
+import { Text, Divider, BrandLogoTile, SkeletonBlock } from '../atoms';
 import { Header } from '../organisms';
 import { useRetailers } from '../query/useMissingCashback';
 import { colors, spacing, radius } from '../tokens';
@@ -97,8 +97,10 @@ export function MissingCashbackWhereDidYouShop() {
 
             {/* Retailer list */}
             {isLoading ? (
-              <View style={{ paddingVertical: spacing[40], alignItems: 'center' }}>
-                <ActivityIndicator color={colors.action.primary.default} />
+              <View accessibilityState={{ busy: true }} style={{ padding: spacing[16], gap: spacing[12] }}>
+                {[0, 1, 2].map((k) => (
+                  <SkeletonBlock key={k} width="100%" height={spacing[64]} radius={radius.lg} />
+                ))}
               </View>
             ) : isError ? (
               <View style={{ paddingHorizontal: spacing[24], alignItems: 'center', gap: spacing[8] }}>

@@ -32,7 +32,7 @@ import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Svg, { Path } from 'react-native-svg';
 
-import { Text, Divider, StatusBadge } from '../atoms';
+import { Text, Divider, StatusBadge, SkeletonBlock } from '../atoms';
 import {
   Header,
   MissingCashbackSummarySheet,
@@ -198,8 +198,10 @@ export function MissingCashbackDidYouShop() {
           }}
         >
           {isLoading ? (
-            <View style={{ paddingVertical: spacing[40], alignItems: 'center' }}>
-              <ActivityIndicator color={colors.action.primary.default} />
+            <View accessibilityState={{ busy: true }} style={{ padding: spacing[16], gap: spacing[12] }}>
+              {[0, 1, 2].map((k) => (
+                <SkeletonBlock key={k} width="100%" height={spacing[64]} radius={radius.lg} />
+              ))}
             </View>
           ) : isError ? (
             <ScreenState

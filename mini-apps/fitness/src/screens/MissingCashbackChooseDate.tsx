@@ -18,10 +18,10 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Text, Button, BrandLogoTile, MonthSelector, DateSelection } from '../atoms';
+import { Text, Button, BrandLogoTile, MonthSelector, DateSelection, SkeletonBlock } from '../atoms';
 import { Header } from '../organisms';
 import { useExitClickDates } from '../query/useMissingCashback';
-import { colors, spacing } from '../tokens';
+import { colors, spacing, radius } from '../tokens';
 import { analytics, Events } from '../analytics';
 import { images } from '../assets/images';
 import type { RootStackParamList } from '../navigation/types';
@@ -75,8 +75,10 @@ export function MissingCashbackChooseDate() {
             </View>
 
             {isLoading ? (
-              <View style={{ paddingVertical: spacing[40], alignItems: 'center' }}>
-                <ActivityIndicator color={colors.action.primary.default} />
+              <View accessibilityState={{ busy: true }} style={{ padding: spacing[16], gap: spacing[12] }}>
+                {[0, 1, 2].map((k) => (
+                  <SkeletonBlock key={k} width="100%" height={spacing[64]} radius={radius.lg} />
+                ))}
               </View>
             ) : isError ? (
               <View style={{ paddingHorizontal: spacing[24], alignItems: 'center', gap: spacing[8] }}>
