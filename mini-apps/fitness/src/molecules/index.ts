@@ -105,3 +105,6 @@ export type { StoreTileProps } from './StoreTile';
 
 export { ProductCard, PRODUCT_CARD_RAIL_W } from './ProductCard';
 export type { ProductCardProps } from './ProductCard';
+
+export { WhereToBuyRow } from './WhereToBuyRow';
+export type { WhereToBuyRowProps, WhereToBuyStatus } from './WhereToBuyRow';

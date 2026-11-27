@@ -384,11 +384,11 @@ export function HomeScreen() {
 
   const openProduct = (p: Product) => {
     analytics.track(Events.SELECT_CONTENT, { content_type: 'product', item_id: p.id });
-    navigation.navigate('ProteinCalculator', { productId: p.id });
+    navigation.navigate('Product', { productId: p.id });
   };
   const openCategory = (type?: ProductType) => {
     analytics.track(Events.SELECT_CONTENT, { content_type: 'category', item_id: type ?? 'all' });
-    navigation.navigate('ProteinCalculator', type ? { type } : undefined);
+    navigation.navigate('ProductListing', { category: type ?? 'all' });
   };
   const dismissStrip = () => {
     setStripDismissed(true);
@@ -464,7 +464,7 @@ export function HomeScreen() {
             <Pressable
               accessibilityRole="search"
               accessibilityLabel="Search products, brands, stores"
-              onPress={() => openCategory()}
+              onPress={() => navigation.navigate('Search')}
               style={({ pressed }) => ({
                 position: 'absolute',
                 left: spacing[16],

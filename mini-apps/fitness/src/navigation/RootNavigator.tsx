@@ -36,6 +36,9 @@ import { PrivacyPolicyScreen } from '../screens/PrivacyPolicyScreen';
 import { GetHelpScreen } from '../screens/GetHelpScreen';
 import { StoreScreen } from '../screens/StoreScreen';
 import { WithdrawalsScreen } from '../screens/WithdrawalsScreen';
+import { ProductScreen } from '../screens/ProductScreen';
+import { ProductListingScreen } from '../screens/ProductListingScreen';
+import { SearchScreen } from '../screens/SearchScreen';
 import { ClickOutTransitionScreen } from '../screens/ClickOutTransitionScreen';
 import { BrandScreen } from '../screens/BrandScreen';
 import { ProteinCalculatorScreen } from '../screens/ProteinCalculatorScreen';
@@ -113,6 +116,9 @@ export function RootNavigator() {
       />
       <Stack.Screen name="GetHelp" component={GetHelpScreen} />
       <Stack.Screen name="Withdrawals" component={WithdrawalsScreen} />
+      <Stack.Screen name="Product" component={ProductScreen} />
+      <Stack.Screen name="ProductListing" component={ProductListingScreen} />
+      <Stack.Screen name="Search" component={SearchScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="WithdrawStack" component={WithdrawStack} />
       <Stack.Screen name="Store" component={StoreScreen} />
       <Stack.Screen

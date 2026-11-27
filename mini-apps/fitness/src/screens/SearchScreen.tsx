@@ -1,0 +1,257 @@
+/**
+ * SearchScreen — search products, brands and stores (Figma 48:17137 /
+ * 48:17554, spec §3.2). There is no search API: it searches the catalogue
+ * and the live store list on the phone (lib/catalogSearch).
+ *
+ * Empty field: "Recent searches" (this phone, with Clear) and "Try
+ * searching" (fixed category queries with live counts, C4). Typing: Products,
+ * Brands and Stores sections.
+ */
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { View, ScrollView, Pressable, TextInput } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import * as SecureStore from 'expo-secure-store';
+
+import { Text, Icon, Chip } from '../atoms';
+import { ProductCard } from '../molecules';
+import { ScreenState } from '../organisms';
+import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
+import { colors, spacing, radius, iconSize, borderWidth, typography } from '../tokens';
+import { PRODUCTS } from '../data/catalog/products';
+import { BRANDS } from '../data/catalog/brands';
+import { FITNESS_STORES } from '../data/fitnessStores';
+import { useFitnessStores } from '../query/useFitnessStores';
+import { topRateForBrand } from '../lib/catalogRates';
+import { searchCatalog, SEARCH_SUGGESTIONS } from '../lib/catalogSearch';
+import { play } from '../lib/haptics';
+import { analytics, Events } from '../analytics';
+import type { RootStackParamList } from '../navigation/types';
+
+type Nav = NativeStackNavigationProp<RootStackParamList, 'Search'>;
+
+const RECENT_KEY = 'gk_recent_searches';
+const RECENT_MAX = 6;
+const SEARCH_H = 48;
+
+const brandById = new Map(BRANDS.map((b) => [b.id, b]));
+const storeRefs = FITNESS_STORES.map((s) => ({ slug: s.slug, name: s.name }));
+
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <Text variant="body16SemiBold" color={colors.text.primary} accessibilityRole="header">
+      {children}
+    </Text>
+  );
+}
+
+export function SearchScreen() {
+  const navigation = useNavigation<Nav>();
+  const [query, setQuery] = useState('');
+  const [recent, setRecent] = useState<string[]>([]);
+  const inputRef = useRef<TextInput>(null);
+  const { data: stores, isPending, fetchStatus } = useFitnessStores();
+  const ratesLoading = !stores && isPending && fetchStatus === 'fetching';
+
+  useEffect(() => {
+    play('searchOpen');
+    SecureStore.getItemAsync(RECENT_KEY)
+      .then((raw) => setRecent(raw ? (JSON.parse(raw) as string[]).filter((x) => typeof x === 'string') : []))
+      .catch(() => undefined);
+  }, []);
+
+  const remember = (q: string) => {
+    const t = q.trim();
+    if (!t) return;
+    const next = [t, ...recent.filter((r) => r.toLowerCase() !== t.toLowerCase())].slice(0, RECENT_MAX);
+    setRecent(next);
+    SecureStore.setItemAsync(RECENT_KEY, JSON.stringify(next)).catch(() => undefined);
+  };
+  const clearRecent = () => {
+    setRecent([]);
+    SecureStore.deleteItemAsync(RECENT_KEY).catch(() => undefined);
+  };
+
+  const results = useMemo(() => searchCatalog(query, PRODUCTS, BRANDS, storeRefs), [query]);
+  const total = results.products.length + results.brands.length + results.stores.length;
+  const productCount = (q: string) => searchCatalog(q, PRODUCTS, BRANDS, []).products.length;
+
+  const openProduct = (id: string) => {
+    remember(query);
+    analytics.track(Events.SEARCH_RESULT_SELECT, { content_type: 'product', item_id: id });
+    navigation.navigate('Product', { productId: id });
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background.default }}>
+      <StatusBar style="dark" />
+      <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1 }}>
+        {/* Search field */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[8], padding: spacing[16], paddingBottom: spacing[8] }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => navigation.goBack()} hitSlop={spacing[12]}>
+            <Icon name="chevron-right" size={iconSize[24]} color={colors.icon.actions} style={{ transform: [{ rotate: '180deg' }] }} />
+          </Pressable>
+          <View
+            style={{
+              flex: 1,
+              height: SEARCH_H,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing[8],
+              paddingHorizontal: spacing[12],
+              borderRadius: radius.lg,
+              borderWidth: borderWidth.thin,
+              borderColor: colors.border.default,
+            }}
+          >
+            <Icon name="search-outline" size={iconSize[20]} color={colors.icon.features} />
+            <TextInput
+              ref={inputRef}
+              autoFocus
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={() => {
+                remember(query);
+                analytics.track(Events.SEARCH, { query_length: query.trim().length });
+              }}
+              placeholder="Search products, brands, stores"
+              placeholderTextColor={colors.text.secondary}
+              returnKeyType="search"
+              accessibilityLabel="Search products, brands, stores"
+              style={[typography.body14Regular, { flex: 1, color: colors.text.primary, paddingVertical: 0 }]}
+            />
+            {query ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={spacing[12]}>
+                <Icon name="close" size={iconSize[20]} color={colors.icon.features} />
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing[16], gap: spacing[24] }}>
+          {!query.trim() ? (
+            <>
+              {recent.length > 0 ? (
+                <View style={{ gap: spacing[12] }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <SectionTitle>Recent searches</SectionTitle>
+                    <Pressable accessibilityRole="button" onPress={clearRecent} hitSlop={spacing[12]}>
+                      <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
+                        Clear
+                      </Text>
+                    </Pressable>
+                  </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[8] }}>
+                    {recent.map((r) => (
+                      <Chip key={r} label={r} size={32} onPress={() => setQuery(r)} />
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+              <View style={{ gap: spacing[4] }}>
+                <SectionTitle>Try searching</SectionTitle>
+                {SEARCH_SUGGESTIONS.map((s) => (
+                  <Pressable
+                    key={s}
+                    accessibilityRole="button"
+                    onPress={() => setQuery(s)}
+                    style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing[12] }}
+                  >
+                    <Text variant="body14Medium" color={colors.text.primary}>
+                      {s}
+                    </Text>
+                    <Text variant="body12Regular" color={colors.text.secondary}>
+                      {productCount(s)} products
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : total === 0 ? (
+            <ScreenState
+              title="No matching results"
+              body="Try a brand like MuscleBlaze, or a type like whey or creatine."
+              actionLabel="Clear search"
+              onAction={() => setQuery('')}
+            />
+          ) : (
+            <>
+              {results.products.length > 0 ? (
+                <View>
+                  <SectionTitle>{`Products · ${results.products.length}`}</SectionTitle>
+                  {results.products.map((p) => (
+                    <ProductCard
+                      key={p.id}
+                      layout="row"
+                      product={p}
+                      brandName={brandById.get(p.brandId)?.name ?? ''}
+                      topRate={topRateForBrand(brandById.get(p.brandId), stores)}
+                      rateLoading={ratesLoading}
+                      onPress={() => openProduct(p.id)}
+                    />
+                  ))}
+                </View>
+              ) : null}
+              {results.brands.length > 0 ? (
+                <View style={{ gap: spacing[4] }}>
+                  <SectionTitle>{`Brands · ${results.brands.length}`}</SectionTitle>
+                  {results.brands.map((b) => {
+                    const n = PRODUCTS.filter((p) => p.brandId === b.id).length;
+                    return (
+                      <Pressable
+                        key={b.id}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          remember(query);
+                          navigation.navigate('Brand', { brandId: b.id });
+                        }}
+                        style={{ paddingVertical: spacing[12], gap: spacing[2] }}
+                      >
+                        <Text variant="body14SemiBold" color={colors.text.primary}>
+                          {b.name}
+                        </Text>
+                        <Text variant="body12Regular" color={colors.text.secondary}>
+                          {n} {n === 1 ? 'product' : 'products'}
+                          {b.verifySteps.length > 0 ? ' · authenticity check' : ''}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+              {results.stores.length > 0 ? (
+                <View style={{ gap: spacing[4] }}>
+                  <SectionTitle>{`Stores · ${results.stores.length}`}</SectionTitle>
+                  {results.stores.map((s) => {
+                    const live = stores?.find((x) => x.slug === s.slug);
+                    return (
+                      <Pressable
+                        key={s.slug}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          remember(query);
+                          navigation.navigate('Store', { slug: s.slug });
+                        }}
+                        style={{ paddingVertical: spacing[12], gap: spacing[2] }}
+                      >
+                        <Text variant="body14SemiBold" color={colors.text.primary}>
+                          {s.name}
+                        </Text>
+                        {live ? (
+                          <Text variant="body12SemiBold" color={colors.cashback.text}>
+                            {live.upTo ? 'Up to' : 'Flat'} {live.rateText} cashback
+                          </Text>
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+            </>
+          )}
+        </ScrollView>
+      </SafeAreaView>
+    </View>
+  );
+}

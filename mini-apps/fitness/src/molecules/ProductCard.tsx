@@ -37,7 +37,10 @@ export interface ProductCardProps {
   topRate: TopRate | null;
   /** Rates still loading: the cashback slot shimmers. */
   rateLoading?: boolean;
-  layout: 'rail' | 'row';
+  /** 'rail' = 148 wide (horizontal rails); 'grid' = fills its column. */
+  layout: 'rail' | 'grid' | 'row';
+  /** ₹ per gram at the price the user typed, if any ("₹3.91"). */
+  perGramText?: string;
   onPress: () => void;
 }
 
@@ -48,11 +51,11 @@ function a11yLabel(p: ProductCardProps): string {
 }
 
 export function ProductCard(props: ProductCardProps) {
-  return props.layout === 'rail' ? <RailCard {...props} /> : <RowCard {...props} />;
+  return props.layout === 'row' ? <RowCard {...props} /> : <RailCard {...props} />;
 }
 
 function RailCard(props: ProductCardProps) {
-  const { product, brandName, topRate, rateLoading, onPress } = props;
+  const { product, brandName, topRate, rateLoading, onPress, layout, perGramText } = props;
   const tag = productTag(product);
   return (
     <Pressable
@@ -60,7 +63,7 @@ function RailCard(props: ProductCardProps) {
       accessibilityLabel={a11yLabel(props)}
       onPress={onPress}
       style={({ pressed }) => ({
-        width: PRODUCT_CARD_RAIL_W,
+        width: layout === 'grid' ? '100%' : PRODUCT_CARD_RAIL_W,
         padding: spacing[12],
         gap: spacing[8],
         borderRadius: radius.lg,
@@ -110,6 +113,15 @@ function RailCard(props: ProductCardProps) {
           {productFacts(product)}
         </Text>
       </View>
+
+      {perGramText ? (
+        <Text variant="body16SemiBold" color={colors.text.primary}>
+          {perGramText}
+          <Text variant="body12Regular" color={colors.text.secondary}>
+            {' '}/g protein
+          </Text>
+        </Text>
+      ) : null}
 
       {rateLoading ? (
         <SkeletonBlock width="100%" height={spacing[40]} radius={radius.sm} />

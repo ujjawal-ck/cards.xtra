@@ -35,6 +35,9 @@ export interface FitnessStore {
   supplementRateText: string;
   /** The category the rate is for ("Food & Nutrition"), or '' for a store-wide rate. */
   supplementRateCategory: string;
+  /** The store's tracked click-out link (cashback_url), for Shop & Earn
+   *  from a product's "Where to buy" row. Undefined when the API has none. */
+  cashbackUrl?: string;
 }
 
 function pretty(n: number): string {
@@ -101,6 +104,9 @@ export function mapFitnessStore(
     supplementRateUnit,
     supplementRateText: supplementRate === null ? '' : formatRate(supplementRate, supplementRateUnit),
     supplementRateCategory,
+    cashbackUrl: typeof attributes?.cashback_url === 'string' && attributes.cashback_url.trim()
+      ? attributes.cashback_url.trim()
+      : undefined,
   };
 }
 

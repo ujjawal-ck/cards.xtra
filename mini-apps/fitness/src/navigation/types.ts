@@ -4,7 +4,7 @@
  * pulling in the navigator implementations (avoids circular deps).
  */
 import type { NavigatorScreenParams } from '@react-navigation/native';
-import type { ProductType } from '../data/catalog/types';
+import type { ProductType, ProductTag } from '../data/catalog/types';
 
 /**
  * Accumulating state for one Missing Cashback claim, threaded through the flow
@@ -55,6 +55,12 @@ export type RootStackParamList = {
   /** A partner store's page (live CashKaro offer). `slug` is the offer's
    *  unique_identifier. */
   Store: { slug: string };
+  /** Products in a category (Figma listing 45:14457). */
+  ProductListing: { category: ProductType | 'all'; tag?: ProductTag };
+  /** Search products, brands and stores (Figma 48:17137 / 48:17554). */
+  Search: undefined;
+  /** Product detail (Figma pdp 50:1088). */
+  Product: { productId: string };
   /** "Taking you to {store}" (Figma 66:4359): shows 1.2 s, then opens `url`. */
   ClickOutTransition: { url: string; slug: string; name: string; offerLine?: string; logo?: string };
   /** A supplement brand: where it's sold (live store rates) and how the
