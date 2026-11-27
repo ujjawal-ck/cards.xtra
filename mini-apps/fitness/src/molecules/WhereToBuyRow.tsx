@@ -58,7 +58,20 @@ export function WhereToBuyRow(props: WhereToBuyRowProps) {
   return (
     <View
       accessibilityLabel={a11y}
-      style={{ paddingVertical: spacing[12], gap: spacing[8], opacity: greyed ? opacity[50] : 1 }}
+      style={{
+        paddingVertical: spacing[12],
+        gap: spacing[8],
+        opacity: greyed ? opacity[50] : 1,
+        // The winner stands out: a Saffron edge on the "Most cashback" row.
+        ...(mostCashback
+          ? {
+              borderLeftWidth: borderWidth.extra,
+              borderLeftColor: colors.cashback.default,
+              marginLeft: -spacing[16],
+              paddingLeft: spacing[16] - borderWidth.extra,
+            }
+          : null),
+      }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[12] }}>
         <View

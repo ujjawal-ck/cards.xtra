@@ -55,6 +55,8 @@ export const Events = {
   PRECLICK_GUIDE_VIEW: 'preclick_guide_view',
   // Welcome-back dialog after a click-out (P1-05). Params: item_id.
   WELCOME_BACK_VIEW: 'welcome_back_view',
+  // First valid ₹ per gram result for a product (spec §3.5). Params: item_id, surface.
+  PPG_CALC_USE: 'ppg_calc_use',
   // A network call failed for good (after retries). Params: endpoint_group,
   // method, status, error_kind, error_code, attempt, duration_ms. No PII.
   API_ERROR: 'api_error',

@@ -83,7 +83,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Text, Chip } from '../atoms';
+import { Text, Chip, SkeletonBlock } from '../atoms';
 import {
   Header,
   OrderCard,
@@ -400,14 +400,22 @@ export function OrdersList() {
               border). Live from CashKaro /users/orders; loading / empty /
               error states below. */}
           {isLoading ? (
-            <View style={{ paddingVertical: spacing[40], alignItems: 'center' }}>
-              <ActivityIndicator color={colors.action.primary.default} />
+            // Skeleton cards shaped like the loaded list (spec LOAD), never a spinner.
+            <View
+              accessibilityLabel="Loading orders"
+              accessibilityState={{ busy: true }}
+              style={{ paddingHorizontal: spacing[16], paddingTop: spacing[12], gap: spacing[12] }}
+            >
+              {[0, 1, 2].map((k) => (
+                <SkeletonBlock key={k} width="100%" height={spacing[96] + spacing[24]} radius={radius.lg} />
+              ))}
             </View>
           ) : isError ? (
             <ScreenState
               title="Couldn’t load your orders"
-              body="Something went wrong. Please try again."
-              actionLabel={isFetching ? 'Retrying…' : 'Try again'}
+              body="Check your connection and try again."
+              actionLabel="Try again"
+              actionLoading={isFetching}
               onAction={() => refetch()}
             />
           ) : !filteredRows || filteredRows.length === 0 ? (

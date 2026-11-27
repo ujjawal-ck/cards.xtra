@@ -34,6 +34,7 @@ import { formatINR } from '../lib/money';
 import { formatDate } from '../lib/formatDate';
 import { useClickOut } from '../lib/useClickOut';
 import { analytics, Events } from '../analytics';
+import { play } from '../lib/haptics';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Product'>;
@@ -136,7 +137,13 @@ export function ProductScreen() {
   const onPrice = (t: string) => {
     setPriceText(t);
     const v = parseRupees(t);
-    setTypedPrice(product.id, Number.isFinite(v) && v > 0 ? v : null);
+    const valid = Number.isFinite(v) && v > 0;
+    // First result for this product: a success tap and the funnel event.
+    if (valid && !getTypedPrice(product.id)) {
+      play('success');
+      analytics.track(Events.PPG_CALC_USE, { item_id: product.id, surface: 'product' });
+    }
+    setTypedPrice(product.id, valid ? v : null);
   };
 
   const afterCashbackPerGram =

@@ -128,3 +128,5 @@ export type { RatingProps } from './Rating';
 export { RemoteImage } from './RemoteImage';
 export { SkeletonBlock } from './SkeletonBlock';
 export type { SkeletonBlockProps } from './SkeletonBlock';
+export { ProgressBar } from './ProgressBar';
+export type { ProgressBarProps } from './ProgressBar';

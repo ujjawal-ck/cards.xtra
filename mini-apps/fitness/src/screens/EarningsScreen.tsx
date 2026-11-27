@@ -34,7 +34,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 
-import { Divider, Text } from '../atoms';
+import { Divider, Text, ProgressBar } from '../atoms';
 import { useAuth } from '../auth/AuthContext';
 import { analytics, Events } from '../analytics';
 import { ListRow, AmountActionRow, InlineMessage } from '../molecules';
@@ -367,22 +367,10 @@ export function EarningsScreen() {
               footer={
                 belowMinimum && earnings ? (
                   <View style={{ gap: spacing[6] }}>
-                    <View
-                      style={{
-                        height: spacing[6],
-                        borderRadius: radius.full,
-                        backgroundColor: colors.surface.sunken,
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <View
-                        style={{
-                          width: `${Math.min(100, (earnings.combinedNum / minimum) * 100)}%`,
-                          height: '100%',
-                          backgroundColor: colors.cashback.default,
-                        }}
-                      />
-                    </View>
+                    <ProgressBar
+                      value={earnings.combinedNum / minimum}
+                      accessibilityLabel={`${formatINR(earnings.combinedNum)} of ${formatINR(minimum)} minimum withdrawal`}
+                    />
                     <Text variant="body12Regular" color={colors.text.secondary}>
                       {formatINR(earnings.combinedNum)} of {formatINR(minimum)} ·{' '}
                       {formatINR(Math.max(0, minimum - earnings.combinedNum))} to go

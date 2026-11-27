@@ -15,11 +15,11 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Text, Button } from '../atoms';
+import { Text, Button, SkeletonBlock } from '../atoms';
 import { Header, Masthead, Timeline, ScreenState } from '../organisms';
 import { ListRow } from '../molecules';
 import { useOrderDetail } from '../query/useOrderDetail';
-import { colors, spacing, sizing } from '../tokens';
+import { colors, spacing, sizing, radius } from '../tokens';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'OrdersDetail'>;
@@ -56,8 +56,14 @@ export function OrdersDetail() {
         />
 
         {showLoading ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color={colors.action.primary.default} />
+          <View
+            accessibilityLabel="Loading order details"
+            accessibilityState={{ busy: true }}
+            style={{ padding: spacing[16], gap: spacing[16] }}
+          >
+            <SkeletonBlock width="100%" height={spacing[128] + spacing[64]} radius={radius.lg} />
+            <SkeletonBlock width="100%" height={spacing[96]} radius={radius.lg} />
+            <SkeletonBlock width="100%" height={spacing[128]} radius={radius.lg} />
           </View>
         ) : showError || !data ? (
           <ScreenState
