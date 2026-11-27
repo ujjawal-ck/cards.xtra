@@ -11,3 +11,4 @@ export { gradients } from './gradients';
 export { elevation } from './elevation';
 export { opacity, alpha } from './opacity';
 
+export { motion } from './motion';

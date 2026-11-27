@@ -6,15 +6,15 @@
  * or genuine: the brand's own check, relayed.
  */
 import React, { useState } from 'react';
-import { View, ScrollView, Image, Pressable } from 'react-native';
+import { View, ScrollView, Image, Pressable, LayoutAnimation } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { Text, Icon, Button } from '../atoms';
-import { Header } from '../organisms';
+import { Header, VerifySteps } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
-import { colors, spacing, radius, iconSize, elevation, layout } from '../tokens';
+import { colors, spacing, radius, iconSize, elevation, borderWidth, mediaSize } from '../tokens';
 import { catalogImages } from '../assets/images/catalog';
 import { BRANDS } from '../data/catalog/brands';
 import { formatDate } from '../lib/formatDate';
@@ -23,7 +23,6 @@ import { play } from '../lib/haptics';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
-const HERO_H = 160;
 
 export function CheckTubScreen() {
   const navigation = useNavigation<Nav>();
@@ -36,7 +35,7 @@ export function CheckTubScreen() {
       <StatusBar style="dark" />
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
         <Header leading="back" title="Check your tub" onLeadingPress={() => navigation.goBack()} />
-        <ScrollView contentContainerStyle={{ padding: spacing[16], gap: spacing[16], paddingBottom: layout.bottomNavInset }}>
+        <ScrollView contentContainerStyle={{ padding: spacing[16], gap: spacing[16], paddingBottom: spacing[24] }}>
           <View
             style={{
               flexDirection: 'row',
@@ -53,7 +52,7 @@ export function CheckTubScreen() {
             </Text>
             <Image
               source={catalogImages.toolCheckTub}
-              style={{ width: HERO_H * 0.6, height: HERO_H * 0.6, borderRadius: radius.lg }}
+              style={{ width: mediaSize[64], height: mediaSize[64], borderRadius: radius.lg }}
               accessibilityIgnoresInvertColors
             />
           </View>
@@ -67,13 +66,14 @@ export function CheckTubScreen() {
               return (
                 <View
                   key={b.id}
-                  style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.border.subtle3 } : undefined}
+                  style={i > 0 ? { borderTopWidth: borderWidth.thin, borderTopColor: colors.border.default } : undefined}
                 >
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded }}
                     onPress={() => {
                       play('filterSelect');
+                      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                       setOpen(expanded ? null : b.id);
                     }}
                     style={{ flexDirection: 'row', alignItems: 'center', padding: spacing[16], gap: spacing[12] }}
@@ -90,16 +90,7 @@ export function CheckTubScreen() {
                   </Pressable>
                   {expanded ? (
                     <View style={{ paddingHorizontal: spacing[16], paddingBottom: spacing[16], gap: spacing[12] }}>
-                      {b.verifySteps.map((step, n) => (
-                        <View key={step} style={{ flexDirection: 'row', gap: spacing[12] }}>
-                          <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
-                            {n + 1}
-                          </Text>
-                          <Text variant="body14Regular" color={colors.text.primary} style={{ flex: 1 }}>
-                            {step}
-                          </Text>
-                        </View>
-                      ))}
+                      <VerifySteps steps={b.verifySteps} />
                       {b.verifyUrl ? (
                         <Button
                           label={`Open ${b.name}’s check`}
@@ -130,7 +121,16 @@ export function CheckTubScreen() {
           </View>
 
           {without.length > 0 ? (
-            <View style={{ padding: spacing[16], gap: spacing[6], borderRadius: radius.lg, backgroundColor: colors.surface.sunken }}>
+            <View
+              style={{
+                padding: spacing[16],
+                gap: spacing[8],
+                borderRadius: radius.lg,
+                backgroundColor: colors.surface.default,
+                borderWidth: borderWidth.thin,
+                borderColor: colors.border.default,
+              }}
+            >
               <Text variant="body16SemiBold" color={colors.text.primary}>
                 No published check yet
               </Text>

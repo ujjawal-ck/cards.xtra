@@ -19,7 +19,7 @@ import { Text, Divider, SkeletonBlock, Icon } from '../atoms';
 import { ProductCard, WhereToBuyRow, InlineMessage } from '../molecules';
 import { Header, ScreenState, CheckTubCard } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
-import { colors, spacing, radius, iconSize, elevation, layout } from '../tokens';
+import { colors, spacing, radius, iconSize, elevation, layout, borderWidth } from '../tokens';
 import { BRANDS } from '../data/catalog/brands';
 import { PRODUCTS } from '../data/catalog/products';
 import { storeEntry } from '../data/fitnessStores';
@@ -71,8 +71,8 @@ export function BrandScreen() {
         <ScreenState
           title="Brand not found"
           body="Go back and pick another brand."
-          actionLabel="Browse stores"
-          onAction={() => navigation.navigate('AllStores')}
+          actionLabel="Go back"
+          onAction={() => navigation.goBack()}
         />
       </SafeAreaView>
     );
@@ -105,10 +105,15 @@ export function BrandScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background.muted }}>
       <StatusBar style="dark" />
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.background.emphasis }}>
-        <Header leading="back" onLeadingPress={() => navigation.goBack()} style={{ backgroundColor: colors.background.emphasis }} />
+        <Header
+          leading="back"
+          title={brand.name}
+          onLeadingPress={() => navigation.goBack()}
+          style={{ backgroundColor: colors.background.emphasis }}
+        />
         <ScrollView
           style={{ backgroundColor: colors.background.muted }}
-          contentContainerStyle={{ paddingBottom: layout.bottomNavInset, gap: spacing[8] }}
+          contentContainerStyle={{ paddingBottom: spacing[24], gap: spacing[8] }}
         >
           {/* Header block */}
           <View
@@ -176,9 +181,14 @@ export function BrandScreen() {
           {/* Products */}
           {products.length > 0 ? (
             <Section>
-              <Text variant="heading18SemiBold" color={colors.text.primary} accessibilityRole="header">
-                {brand.name} products
-              </Text>
+              <View style={{ gap: spacing[2] }}>
+                <Text variant="heading18SemiBold" color={colors.text.primary} accessibilityRole="header">
+                  {brand.name} products
+                </Text>
+                <Text variant="body12Regular" color={colors.text.secondary}>
+                  Sorted by cashback
+                </Text>
+              </View>
               <View style={{ gap: spacing[12] }}>
                 {products.map((p) => (
                   <View
@@ -186,8 +196,8 @@ export function BrandScreen() {
                     style={{
                       paddingHorizontal: spacing[12],
                       borderRadius: radius.lg,
-                      borderWidth: 1,
-                      borderColor: colors.border.subtle3,
+                      borderWidth: borderWidth.thin,
+                      borderColor: colors.border.default,
                     }}
                   >
                     <ProductCard

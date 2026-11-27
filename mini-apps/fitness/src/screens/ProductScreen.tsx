@@ -11,7 +11,7 @@
  * hidden: the catalogue has one pack and one image per product (C5).
  */
 import React, { useMemo, useState } from 'react';
-import { View, ScrollView, Image, Pressable, Share } from 'react-native';
+import { View, ScrollView, Image, Pressable, Share, RefreshControl } from 'react-native';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -72,7 +72,7 @@ export function ProductScreen() {
   const insets = useSafeAreaInsets();
   const product = PRODUCTS.find((p) => p.id === params?.productId);
   const brand = product ? BRANDS.find((b) => b.id === product.brandId) : undefined;
-  const { data: stores, isPending, isError, fetchStatus, refetch } = useFitnessStores();
+  const { data: stores, isPending, isError, fetchStatus, refetch, isRefetching } = useFitnessStores();
   const { openClickOut, clickOutSheets } = useClickOut();
   useTypedPrices();
   const [priceText, setPriceText] = useState(() => {
@@ -155,6 +155,15 @@ export function ProductScreen() {
       <StatusBar style="dark" />
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => refetch()}
+            progressViewOffset={insets.top}
+            tintColor={colors.action.primary.default}
+            colors={[colors.action.primary.default]}
+          />
+        }
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: layout.stickyFooterInset + insets.bottom + spacing[24] }}
       >
@@ -460,7 +469,21 @@ export function ProductScreen() {
             onPrimary={() => shop(best)}
           />
         </View>
-      ) : null}
+      ) : (
+        // Never let the footer vanish: say why Shop & Earn isn't available.
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface.default }}>
+          <FooterButtons
+            buttons="single"
+            size={52}
+            shadow="on"
+            color="main"
+            strip="caption"
+            stripText={ratesFailed ? 'Cashback rates didn’t load' : 'No store pays cashback on this tub right now'}
+            primaryLabel="Shop & Earn"
+            primaryDisabled
+          />
+        </View>
+      )}
       {clickOutSheets}
     </View>
   );

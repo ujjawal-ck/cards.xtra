@@ -26,7 +26,7 @@
  * tab bar isn't in the current FloatingBottomNav — left as a flag.
  */
 import React, { useRef, useState, useCallback, useEffect } from 'react';
-import { View, ScrollView } from 'react-native';
+import { View, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useNavigation, useFocusEffect, useScrollToTop } from '@react-navigation/native';
@@ -86,11 +86,11 @@ export function EarningsScreen() {
   // component's `loading` prop) rather than the masthead's ₹1,500
   // default, so the screen reads as loading instead of flashing a fake
   // value that then changes.
-  const { data: earnings, isLoading, isError, refetch, fetchStatus, dataUpdatedAt } = useEarnings();
+  const { data: earnings, isLoading, isError, refetch, fetchStatus, dataUpdatedAt, isRefetching } = useEarnings();
   const loading = isLoading && !earnings;
   const offline = useIsOffline();
   const payment = usePaymentInfo();
-  const { status: withdrawal } = useWithdrawalStatus();
+  const { status: withdrawal, refetch: refetchWithdrawal } = useWithdrawalStatus();
   const minimum = payment.data?.paymentThreshold || DEFAULT_MINIMUM_WITHDRAWAL;
 
   // Recent store visits (P1-05): the local click-out log, last 30 days.
@@ -290,6 +290,18 @@ export function EarningsScreen() {
         <ScrollView
           ref={scrollRef}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={() => {
+                void refetch();
+                void payment.refetch();
+                refetchWithdrawal();
+              }}
+              tintColor={colors.action.primary.default}
+              colors={[colors.action.primary.default]}
+            />
+          }
           contentContainerStyle={{
             // Earnings is a TAB section, not a pushed screen — no Header /
             // back arrow. The blue earnings masthead leads; a small top gap

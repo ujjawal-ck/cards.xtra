@@ -76,7 +76,7 @@ function ProductRow({ product, onPress }: { product: Product; onPress: () => voi
         gap: spacing[2],
       })}
     >
-      <Text variant="body12Medium" color={colors.text.tertiary}>
+      <Text variant="body12Regular" color={colors.text.secondary}>
         {brandName(product.brandId)}
       </Text>
       <Text variant="body14SemiBold" color={colors.text.primary}>
@@ -184,7 +184,16 @@ export function ProteinCalculatorScreen() {
           </View>
           <Animated.View style={[{ flex: 1 }, kb]}>
           {list.length === 0 ? (
-            <ScreenState title="No match" body="Try another name or filter." />
+            <ScreenState
+              variant="no-results"
+              title="No matching results"
+              body="Try another name or filter."
+              actionLabel="Clear search"
+              onAction={() => {
+                setQuery('');
+                setType('all');
+              }}
+            />
           ) : (
             <ScrollView
               keyboardShouldPersistTaps="handled"
@@ -224,10 +233,10 @@ export function ProteinCalculatorScreen() {
         <Animated.View style={[{ flex: 1 }, kb]}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ padding: spacing[16], gap: spacing[20], paddingBottom: spacing[32] }}
+          contentContainerStyle={{ padding: spacing[16], gap: spacing[24], paddingBottom: spacing[32] }}
         >
           <View style={{ gap: spacing[4] }}>
-            <Text variant="body14Medium" color={colors.text.tertiary}>
+            <Text variant="body14Medium" color={colors.text.secondary}>
               {brandName(product.brandId)}
             </Text>
             <Text variant="heading20SemiBold" color={colors.text.primary}>
@@ -241,7 +250,7 @@ export function ProteinCalculatorScreen() {
 
           <Input
             label="Price you see (₹)"
-            placeholder="e.g. 2499"
+            placeholder="Type the price"
             keyboardType="decimal-pad"
             value={priceText}
             onChangeText={setPriceText}

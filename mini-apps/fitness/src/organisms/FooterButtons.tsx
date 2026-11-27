@@ -64,6 +64,7 @@ import {
   radius,
   spacing,
   elevation,
+  borderWidth,
 } from '../tokens';
 
 // Continuous L→R shine sweep on the primary CTA (same nudge as the credit-
@@ -158,7 +159,8 @@ export function FooterButtons({
           width: '100%',
           backgroundColor: colors.surface.default,
         },
-        shadow === 'on' ? elevation.light.up : null,
+        // Android ignores the upward offset, so a hairline keeps the edge.
+        shadow === 'on' ? { ...elevation.light.up, borderTopWidth: borderWidth.thin, borderTopColor: colors.border.subtle3 } : null,
         style,
       ]}
     >

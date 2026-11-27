@@ -94,7 +94,7 @@ export function CompareScreen() {
             onAction={() => navigation.navigate('ProteinCalculator')}
           />
         ) : (
-          <ScrollView contentContainerStyle={{ padding: spacing[16], gap: spacing[12], paddingBottom: layout.bottomNavInset }}>
+          <ScrollView contentContainerStyle={{ padding: spacing[16], gap: spacing[12], paddingBottom: spacing[24] }}>
             <Text variant="body12Regular" color={colors.text.secondary}>
               {items.length} of {COMPARE_MAX} products · sorted by ₹ per gram. Prices are the ones you typed.
             </Text>

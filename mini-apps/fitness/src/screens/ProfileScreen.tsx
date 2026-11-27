@@ -32,8 +32,7 @@ import {
   radius,
   elevation,
   borderWidth,
-  iconSize,
-} from '../tokens';
+  iconSize, opacity, motion } from '../tokens';
 import { useProfile } from '../query/useProfile';
 import { useEarnings } from '../query/useEarnings';
 import { dialog } from '../lib/dialog';
@@ -206,8 +205,8 @@ export function ProfileScreen() {
                 {
                   backgroundColor: colors.surface.default,
                   borderRadius: radius.xl,
-                  paddingVertical: spacing[16],
-                  paddingHorizontal: spacing[12],
+                  paddingVertical: spacing[12],
+                  paddingHorizontal: spacing[16],
                   gap: spacing[12],
                 },
                 elevation.light.xs,
@@ -258,8 +257,8 @@ export function ProfileScreen() {
                 {
                   backgroundColor: colors.surface.default,
                   borderRadius: radius.xl,
-                  paddingVertical: spacing[16],
-                  paddingHorizontal: spacing[12],
+                  paddingVertical: spacing[12],
+                  paddingHorizontal: spacing[16],
                   gap: spacing[12],
                 },
                 elevation.light.xs,
@@ -293,7 +292,8 @@ export function ProfileScreen() {
                 {
                   backgroundColor: colors.surface.default,
                   borderRadius: radius.xl,
-                  padding: spacing[12],
+                  paddingVertical: spacing[12],
+                  paddingHorizontal: spacing[16],
                 },
                 elevation.light.xs,
               ]}
@@ -327,7 +327,7 @@ export function ProfileScreen() {
           <View style={{ paddingHorizontal: spacing[16] }}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Logout"
+              accessibilityLabel="Log out"
               onPress={confirmLogout}
               hitSlop={spacing[8]}
               style={({ pressed }) => ({
@@ -337,7 +337,8 @@ export function ProfileScreen() {
                 gap: spacing[12],
                 paddingVertical: spacing[12],
                 paddingHorizontal: spacing[12],
-                opacity: pressed ? 0.7 : 1,
+                opacity: pressed ? opacity[60] : 1,
+                transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
               })}
             >
               <Icon
@@ -345,8 +346,8 @@ export function ProfileScreen() {
                 size={iconSize[24]}
                 color={colors.feedback.error.default}
               />
-              <Text variant="body14Medium" color={colors.feedback.error.default}>
-                Logout
+              <Text variant="body14Medium" color={colors.feedback.error.text}>
+                Log out
               </Text>
             </Pressable>
           </View>

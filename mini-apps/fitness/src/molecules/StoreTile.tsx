@@ -10,11 +10,11 @@
 import React from 'react';
 import { Pressable, View, Image, StyleProp, ViewStyle } from 'react-native';
 import { Text, Button } from '../atoms';
-import { colors, spacing, radius, borderWidth, mediaSize } from '../tokens';
+import { colors, spacing, radius, borderWidth, mediaSize, motion } from '../tokens';
 import type { FitnessStore } from '../api/fitnessStoresMapper';
 
-/** Logo panel height (Figma 56). */
-const LOGO_PANEL_H = mediaSize[56];
+/** Logo panel height (Figma 80). */
+const LOGO_PANEL_H = spacing[80];
 
 export interface StoreTileProps {
   store: FitnessStore;
@@ -33,10 +33,11 @@ export function StoreTile({ store, onPress, onShopAndEarn, style }: StoreTilePro
       style={({ pressed }) => [
         {
           flex: 1,
-          backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
+          backgroundColor: pressed ? colors.action.tertiary.hover : colors.surface.default,
+        transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
           borderRadius: radius.lg,
           borderWidth: borderWidth.thin,
-          borderColor: colors.border.subtle3,
+          borderColor: colors.border.default,
           padding: spacing[12],
           gap: spacing[8],
         },
@@ -54,7 +55,17 @@ export function StoreTile({ store, onPress, onShopAndEarn, style }: StoreTilePro
         }}
       >
         {store.logo ? (
-          <Image source={{ uri: store.logo }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+          <View
+            style={{
+              width: '100%',
+              height: '100%',
+              borderRadius: radius.sm,
+              backgroundColor: colors.surface.default,
+              padding: spacing[8],
+            }}
+          >
+            <Image source={{ uri: store.logo }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+          </View>
         ) : (
           <Text variant="heading20Bold" color={colors.text.secondary}>
             {store.name.charAt(0)}
@@ -66,7 +77,7 @@ export function StoreTile({ store, onPress, onShopAndEarn, style }: StoreTilePro
               position: 'absolute',
               top: spacing[4],
               left: spacing[4],
-              paddingHorizontal: spacing[6],
+              paddingHorizontal: spacing[8],
               paddingVertical: spacing[2],
               borderRadius: radius.full,
               backgroundColor: colors.feedback.success.subtle,
@@ -87,7 +98,7 @@ export function StoreTile({ store, onPress, onShopAndEarn, style }: StoreTilePro
             {store.previousRateText}
           </Text>
         ) : null}
-        <Text variant="body12SemiBold" color={colors.cashback.text}>
+        <Text variant="body14SemiBold" color={colors.cashback.text}>
           {rateLabel}
         </Text>
       </View>

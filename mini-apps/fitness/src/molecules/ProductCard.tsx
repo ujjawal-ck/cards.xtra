@@ -13,7 +13,7 @@
 import React from 'react';
 import { View, Pressable, Image } from 'react-native';
 import { Text, Icon, SkeletonBlock } from '../atoms';
-import { colors, spacing, radius, borderWidth, iconSize, mediaSize } from '../tokens';
+import { colors, spacing, radius, borderWidth, iconSize, mediaSize, motion } from '../tokens';
 import type { Product } from '../data/catalog/types';
 import { productImage } from '../assets/images/catalog';
 import {
@@ -73,7 +73,8 @@ function RailCard(props: ProductCardProps) {
         borderRadius: radius.lg,
         borderWidth: borderWidth.thin,
         borderColor: colors.border.default,
-        backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
+        backgroundColor: pressed ? colors.action.tertiary.hover : colors.surface.default,
+        transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
       })}
     >
       <View
@@ -165,7 +166,7 @@ function RowCard(props: ProductCardProps) {
         alignItems: 'center',
         gap: spacing[12],
         paddingVertical: spacing[12],
-        backgroundColor: pressed ? colors.surface.sunken : 'transparent',
+        backgroundColor: pressed ? colors.action.tertiary.hover : 'transparent',
       })}
     >
       <View

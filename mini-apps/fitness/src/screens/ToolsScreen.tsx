@@ -15,7 +15,7 @@ import { Text, Icon } from '../atoms';
 import { ProductCard, PRODUCT_CARD_RAIL_W } from '../molecules';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useFloatingNavClearance } from '../navigation/floatingNav';
-import { colors, spacing, radius, iconSize, mediaSize, elevation, opacity } from '../tokens';
+import { colors, spacing, radius, iconSize, mediaSize, elevation, opacity, motion } from '../tokens';
 import { catalogImages } from '../assets/images/catalog';
 import { PRODUCTS } from '../data/catalog/products';
 import { BRANDS } from '../data/catalog/brands';
@@ -58,7 +58,7 @@ function ToolCard({
         borderRadius: radius.xl,
         backgroundColor: background,
         opacity: pressed ? opacity[80] : 1,
-        transform: [{ scale: pressed ? 0.98 : 1 }],
+        transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
       })}
     >
       <Image
@@ -145,7 +145,8 @@ export function ToolsScreen() {
               gap: spacing[16],
               padding: spacing[16],
               borderRadius: radius.xl,
-              backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
+              backgroundColor: pressed ? colors.action.tertiary.hover : colors.surface.default,
+        transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
               ...elevation.light.sm,
             })}
           >

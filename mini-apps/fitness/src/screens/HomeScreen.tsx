@@ -20,7 +20,7 @@
  *     stores" (no click-out log yet; the section is hidden when empty).
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, ScrollView, Pressable, Image, RefreshControl } from 'react-native';
+import { View, ScrollView, Pressable, Image, RefreshControl, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -30,7 +30,7 @@ import { Text, Icon, SkeletonBlock } from '../atoms';
 import { ProductCard, PRODUCT_CARD_RAIL_W, InlineMessage } from '../molecules';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useFloatingNavClearance } from '../navigation/floatingNav';
-import { colors, spacing, radius, borderWidth, iconSize, elevation, gradients, mediaSize, opacity } from '../tokens';
+import { colors, spacing, radius, borderWidth, iconSize, elevation, gradients, mediaSize, opacity, motion } from '../tokens';
 import { catalogImages, categoryImage, brandLogo } from '../assets/images/catalog';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { useEarnings } from '../query/useEarnings';
@@ -130,6 +130,8 @@ function SectionHeader({
 }
 
 function HowCashbackWorks({ onDismiss }: { onDismiss: () => void }) {
+  const { fontScale } = useWindowDimensions();
+  const stacked = fontScale >= 1.15;
   const steps = [
     'Tap Shop & Earn on a product',
     'Your order shows as pending within 72 hours',
@@ -161,9 +163,14 @@ function HowCashbackWorks({ onDismiss }: { onDismiss: () => void }) {
           </Text>
         </Pressable>
       </View>
-      <View style={{ flexDirection: 'row', gap: spacing[8] }}>
+      {/* Three columns as drawn; at large font sizes (≥ 115 %) they stack, so
+          step 3 doesn't become a 6-line sliver at 360 dp. */}
+      <View style={{ flexDirection: stacked ? 'column' : 'row', gap: stacked ? spacing[12] : spacing[8] }}>
         {steps.map((step, i) => (
-          <View key={step} style={{ flex: 1, gap: spacing[6] }}>
+          <View
+            key={step}
+            style={stacked ? { flexDirection: 'row', alignItems: 'center', gap: spacing[12] } : { flex: 1, gap: spacing[6] }}
+          >
             <View
               style={{
                 width: spacing[24],
@@ -178,7 +185,7 @@ function HowCashbackWorks({ onDismiss }: { onDismiss: () => void }) {
                 {i + 1}
               </Text>
             </View>
-            <Text variant="body12Regular" color={colors.text.primary}>
+            <Text variant="body12Regular" color={colors.text.primary} style={stacked ? { flex: 1 } : undefined}>
               {step}
             </Text>
           </View>
@@ -214,7 +221,8 @@ function EarningsStrip({ onPress }: { onPress: () => void }) {
         borderRadius: radius.lg,
         borderWidth: borderWidth.thin,
         borderColor: colors.border.default,
-        backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
+        backgroundColor: pressed ? colors.action.tertiary.hover : colors.surface.default,
+        transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
       })}
     >
       <View
@@ -264,7 +272,7 @@ function ToolCard({
         borderRadius: radius.xl,
         backgroundColor: background,
         opacity: pressed ? opacity[80] : 1,
-        transform: [{ scale: pressed ? 0.98 : 1 }],
+        transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
       })}
     >
       <Image
@@ -301,7 +309,8 @@ function BrandTile({ brand, logoUri, onPress }: { brand: Brand; logoUri?: string
         borderRadius: radius.lg,
         borderWidth: borderWidth.thin,
         borderColor: colors.border.default,
-        backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
+        backgroundColor: pressed ? colors.action.tertiary.hover : colors.surface.default,
+        transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: spacing[8],
@@ -479,7 +488,8 @@ export function HomeScreen() {
                 borderRadius: radius.lg,
                 borderWidth: borderWidth.thin,
                 borderColor: colors.border.subtle3,
-                backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
+                backgroundColor: pressed ? colors.action.tertiary.hover : colors.surface.default,
+        transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
                 ...elevation.light.md,
               })}
             >

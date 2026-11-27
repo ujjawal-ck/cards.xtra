@@ -6,7 +6,7 @@
  * No phone dialer: help is FAQs + email.
  */
 import React, { useState } from 'react';
-import { View, ScrollView, Pressable, Image } from 'react-native';
+import { View, ScrollView, Pressable, Image, LayoutAnimation } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Text, Icon, Button } from '../atoms';
 import { Header } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
-import { colors, spacing, radius, iconSize, elevation, layout, mediaSize } from '../tokens';
+import { colors, spacing, radius, iconSize, elevation, mediaSize, borderWidth } from '../tokens';
 import { stateArt } from '../assets/images/states';
 import { SUPPORT_EMAIL } from '../config/support';
 import { dialog } from '../lib/dialog';
@@ -118,7 +118,7 @@ export function GetHelpScreen() {
       <StatusBar style="dark" />
       <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1 }}>
         <Header leading="back" title={orderId ? 'Help with this order' : 'Get help'} onLeadingPress={() => navigation.goBack()} />
-        <ScrollView contentContainerStyle={{ padding: spacing[16], gap: spacing[16], paddingBottom: layout.bottomNavInset }}>
+        <ScrollView contentContainerStyle={{ padding: spacing[16], gap: spacing[16], paddingBottom: spacing[24] }}>
           <View
             style={{
               flexDirection: 'row',
@@ -147,12 +147,13 @@ export function GetHelpScreen() {
             {FAQS.map((f, i) => {
               const expanded = open === i;
               return (
-                <View key={f.q} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.border.subtle3 } : undefined}>
+                <View key={f.q} style={i > 0 ? { borderTopWidth: borderWidth.thin, borderTopColor: colors.border.default } : undefined}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityState={{ expanded }}
                     onPress={() => {
                       play('filterSelect');
+                      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
                       setOpen(expanded ? null : i);
                     }}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[12], padding: spacing[16] }}
@@ -187,7 +188,7 @@ export function GetHelpScreen() {
             </Text>
           </Pressable>
 
-          <View style={{ padding: spacing[16], gap: spacing[12], borderRadius: radius.lg, backgroundColor: colors.surface.sunken }}>
+          <View style={{ padding: spacing[16], gap: spacing[12], borderRadius: radius.lg, backgroundColor: colors.background.emphasis }}>
             <Text variant="body16SemiBold" color={colors.text.primary}>
               Still need help?
             </Text>

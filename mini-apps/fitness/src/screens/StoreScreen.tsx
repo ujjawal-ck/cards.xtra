@@ -21,7 +21,8 @@
  *   - Shop & Earn goes through useClickOut (login, tips, transition, resume).
  */
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { View, ScrollView, Share, Image, Pressable } from 'react-native';
+import { View, ScrollView, Share, Image, Pressable, RefreshControl } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
@@ -46,7 +47,7 @@ import {
 import type { BottomSheetTemplate, BottomSheetBodyProps } from '../organisms';
 import { images } from '../assets/images';
 import { catalogImages } from '../assets/images/catalog';
-import { colors, spacing, radius, borderWidth, layout } from '../tokens';
+import { colors, spacing, radius, borderWidth, layout, motion } from '../tokens';
 import { useOfferStore } from '../query/useOffers';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { storeEntry, storeDisplayName } from '../data/fitnessStores';
@@ -329,6 +330,15 @@ export function StoreScreen() {
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={() => refetch()}
+            progressViewOffset={insets.top}
+            tintColor={colors.action.primary.default}
+            colors={[colors.action.primary.default]}
+          />
+        }
         contentContainerStyle={{ paddingBottom: layout.stickyFooterInset + insets.bottom }}
       >
         {/* 1. Hero */}
@@ -345,6 +355,16 @@ export function StoreScreen() {
             resizeMode="cover"
             accessibilityIgnoresInvertColors
             style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
+          />
+          {/* Peach wash behind the text column so the rate stays readable
+              over the photo at 360 dp and at large font sizes. */}
+          <LinearGradient
+            colors={[colors.background.emphasis, colors.background.emphasis, 'rgba(255,244,235,0)']}
+            locations={[0, 0.45, 0.75]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            pointerEvents="none"
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
           />
           <View style={{ width: '55%', paddingHorizontal: spacing[16], paddingBottom: spacing[24], gap: spacing[8] }}>
             {loading ? (
@@ -487,7 +507,8 @@ export function StoreScreen() {
                           borderRadius: radius.lg,
                           borderWidth: borderWidth.thin,
                           borderColor: colors.border.subtle3,
-                          backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
+                          backgroundColor: pressed ? colors.action.tertiary.hover : colors.surface.default,
+        transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
                         })}
                       >
                         <View

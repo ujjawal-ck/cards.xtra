@@ -5,7 +5,7 @@
  * footnote. Loading shows tile skeletons; never "no stores" while loading.
  */
 import React, { useMemo, useState } from 'react';
-import { View, ScrollView } from 'react-native';
+import { View, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -35,7 +35,7 @@ export function AllStoresScreen() {
   const offline = useIsOffline();
   const initial = STORE_KINDS.includes(params?.kind as StoreKind) ? (params?.kind as StoreKind) : null;
   const [kind, setKind] = useState<StoreKind | null>(initial);
-  const { data, isPending, isError, fetchStatus, refetch } = useFitnessStores();
+  const { data, isPending, isError, fetchStatus, refetch, isRefetching } = useFitnessStores();
   const { openClickOut, clickOutSheets } = useClickOut();
 
   const stores = useMemo(() => sortByRate((data ?? []).filter((s) => !kind || s.kind === kind)), [data, kind]);
@@ -107,17 +107,31 @@ export function AllStoresScreen() {
             onAction={() => setKind(null)}
           />
         ) : (
-          <ScrollView contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[12], paddingBottom: layout.bottomNavInset }}>
+          <ScrollView
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefetching}
+                onRefresh={() => refetch()}
+                tintColor={colors.action.primary.default}
+                colors={[colors.action.primary.default]}
+              />
+            }
+            contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[12], paddingBottom: spacing[24] }}
+          >
             <Text variant="body12Regular" color={colors.text.secondary}>
               {kind
                 ? `${STORE_KIND_LABEL[kind]} · ${stores.length} ${stores.length === 1 ? 'store' : 'stores'}`
                 : 'Stores that pay cashback on fitness buys. Tap a store to see its rates and terms.'}
             </Text>
             {loading
-              ? [0, 1].map((r) => (
+              ? [0, 1, 2].map((r) => (
                   <View key={r} style={{ flexDirection: 'row', gap: spacing[12] }}>
-                    <SkeletonBlock width="48%" height={TILE_SKELETON_H} radius={radius.lg} />
-                    <SkeletonBlock width="48%" height={TILE_SKELETON_H} radius={radius.lg} />
+                    <View style={{ flex: 1 }}>
+                      <SkeletonBlock width="100%" height={TILE_SKELETON_H} radius={radius.lg} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <SkeletonBlock width="100%" height={TILE_SKELETON_H} radius={radius.lg} />
+                    </View>
                   </View>
                 ))
               : rows.map((row) => (

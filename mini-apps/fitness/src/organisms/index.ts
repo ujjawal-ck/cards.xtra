@@ -244,4 +244,4 @@ export type { ScreenStateProps } from './ScreenState';
 export { GuestPrompt } from './GuestPrompt';
 export { EarnLoginSheet } from './EarnLoginSheet';
 export type { EarnLoginSheetProps, EarnLoginSheetRef, EarnLoginKind } from './EarnLoginSheet';
-export { CheckTubCard } from './CheckTubCard';
+export { CheckTubCard, VerifySteps } from './CheckTubCard';
