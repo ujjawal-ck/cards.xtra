@@ -2,6 +2,9 @@
 
 Newest first. Each entry: what we decided, and why.
 
+## F12. Lighter Android shadows, pressed buttons, one cashback pill (27 Nov 2026)
+From the UI/UX design review: Android drew `elevation` equal to the Figma blur (8–16), which reads as heavy grey halos; elevation now maps blur 2/8/16/24/32 → 1/2/3/4/6. Buttons scale to 0.97 and darken while pressed, and labels may wrap to two lines at 130 % font (minHeight, not height). Every cashback pill is peach (`cashback.subtle`) with Saffron 700 text; mint stays for "Authenticity check". Every empty/error/offline state shows its illustration. Links stay Saffron 700 (the user asked for Saffron links rather than blue), so the reviewer's "make section links Cobalt" item was not applied.
+
 ## F11. Delete account is a request to CashKaro support, by email (27 Nov 2026)
 Play requires an in-app deletion path (PM P0-07) and CashKaro has no delete endpoint. The user chose "request via support". Profile → Delete account → a destructive confirm that says what is lost (history, claims, the confirmed + pending balance) → the phone's email app opens with the request to the support inbox written → "Send the email to finish" → logged out. The app never claims the request was sent, since it can't see the email go. `lib/support.ts` `requestAccountDeletion` is the one place to swap in an API call when CashKaro adds one. **Needs from CashKaro:** the deletion timeframe and whether a ticket API exists (spec §5.2).
 

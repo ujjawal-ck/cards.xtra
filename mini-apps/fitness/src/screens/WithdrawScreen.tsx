@@ -36,7 +36,7 @@ import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatus
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Text } from '../atoms';
+import { Text, SkeletonBlock } from '../atoms';
 import { Tooltip } from '../molecules';
 import { Header, Masthead } from '../organisms';
 import { colors, spacing, mediaSize } from '../tokens';
@@ -72,7 +72,7 @@ function SectionHeading({
   onToggle,
 }: {
   label: string;
-  amount: string;
+  amount: string | null;
   infoText: string;
   open: boolean;
   onToggle: () => void;
@@ -105,13 +105,18 @@ function SectionHeading({
           paddingLeft: spacing[16],
         }}
       >
-        {/* amount FIRST (bold cobalt), then "- Label", then info-circle. */}
-        <Text variant="body16Bold" color={colors.text.link}>
-          {amount}
-        </Text>
+        {/* "Cashback · ₹542.40" (design review): label first, amount in
+            text.primary; a skeleton while loading, never "—". */}
         <Text variant="body16Medium" color={colors.text.primary}>
-          - {label}
+          {label} ·
         </Text>
+        {amount === null ? (
+          <SkeletonBlock width={spacing[64]} height={spacing[20]} />
+        ) : (
+          <Text variant="body16Bold" color={colors.text.primary}>
+            {amount}
+          </Text>
+        )}
         <Pressable
           hitSlop={spacing[8]}
           accessibilityRole="button"
@@ -120,7 +125,7 @@ function SectionHeading({
           onPress={onToggle}
           onLayout={onInfoLayout}
         >
-          <InfoCircleGlyph color={colors.text.tertiary} />
+          <InfoCircleGlyph color={colors.text.secondary} />
         </Pressable>
       </View>
 
@@ -187,7 +192,7 @@ export function WithdrawScreen() {
   };
   // Display string per bucket ("—" until the first fetch resolves).
   const amountText = (bucket: WithdrawBucket): string =>
-    loading ? '—' : formatRupees(amountNum(bucket));
+    loading ? null : formatRupees(amountNum(bucket));
 
   // Which section(s) to show. The buckets aren't independent — "combined" is
   // just cashback + rewards — so showing all three is redundant whenever only
@@ -277,13 +282,13 @@ export function WithdrawScreen() {
         >
           <Header
             leading="back"
-            title="Withdraw cashback"
+            title={visibleBuckets.length === 1 && visibleBuckets[0] === 'rewards' ? 'Withdraw rewards' : 'Withdraw cashback'}
             onLeadingPress={() => navigation.goBack()}
           />
 
           {/* Masthead headline = total available (confirmed cashback +
               rewards) from live earnings. Self-pads 16. */}
-          <Masthead variant="payment" amount={amountText('combined')} />
+          <Masthead variant="payment" loading={loading} amount={amountText('combined') ?? undefined} />
 
           {sections.map((section, i) => (
             <View key={section.label} style={{ gap: 0 }}>

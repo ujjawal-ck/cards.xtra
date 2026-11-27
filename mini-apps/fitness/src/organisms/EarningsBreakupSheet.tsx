@@ -258,7 +258,7 @@ export const EarningsBreakupSheet = forwardRef<
         {/* Footer — REUSED. Cobalt single CTA per Figma (button/accent-bg). */}
         <FooterButtons
           buttons="single"
-          color="second"
+          color="main"
           primaryLabel="Got it"
           onPrimary={() => sheetRef.current?.dismiss()}
           style={{ paddingBottom: insets.bottom }}

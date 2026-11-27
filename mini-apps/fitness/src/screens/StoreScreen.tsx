@@ -63,7 +63,6 @@ type StoreRoute = RouteProp<RootStackParamList, 'Store'>;
 
 /** Hero band below the overlay header (Figma 296 incl. status bar). */
 const HERO_BODY_H = 200;
-const HERO_ART_W = 190;
 const SIMILAR_TILE_W = 104;
 const SIMILAR_LOGO_H = 40;
 const PLAY_LINK = 'https://play.google.com/store/apps/details?id=com.cashkaro.fitness';
@@ -299,6 +298,7 @@ export function StoreScreen() {
           <Header leading="back" title={name} onLeadingPress={() => navigation.goBack()} />
           {unavailable ? (
             <ScreenState
+              variant="unavailable"
               title="This store isn’t available right now"
               body="It isn’t paying cashback through GainKaro at the moment. Compare other stores that sell your product."
               actionLabel="Browse stores"
@@ -312,7 +312,8 @@ export function StoreScreen() {
                   ? 'Connect to see this store’s live cashback rates.'
                   : 'Couldn’t load this store’s live cashback rates. Check your connection and try again.'
               }
-              actionLabel={isRefetching ? 'Trying…' : 'Try again'}
+              actionLabel="Try again"
+              actionLoading={isRefetching}
               onAction={() => refetch()}
             />
           )}
@@ -343,7 +344,7 @@ export function StoreScreen() {
             source={catalogImages.hero}
             resizeMode="cover"
             accessibilityIgnoresInvertColors
-            style={{ position: 'absolute', right: 0, bottom: 0, width: HERO_ART_W * 1.2, height: HERO_BODY_H }}
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
           />
           <View style={{ width: '55%', paddingHorizontal: spacing[16], paddingBottom: spacing[24], gap: spacing[8] }}>
             {loading ? (
@@ -460,7 +461,7 @@ export function StoreScreen() {
                 <Divider style="section" />
                 <View style={{ gap: spacing[12] }}>
                   <Text
-                    variant="body16SemiBold"
+                    variant="heading18SemiBold"
                     color={colors.text.primary}
                     style={{ paddingHorizontal: spacing[16] }}
                     accessibilityRole="header"
@@ -489,12 +490,25 @@ export function StoreScreen() {
                           backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
                         })}
                       >
-                        <Text
-                          variant="caption10Medium"
-                          color={s.previousRateText ? colors.feedback.success.text : colors.feedback.error.text}
+                        <View
+                          style={{
+                            alignSelf: 'stretch',
+                            marginTop: -spacing[8],
+                            marginHorizontal: -spacing[8],
+                            paddingVertical: spacing[4],
+                            borderTopLeftRadius: radius.lg,
+                            borderTopRightRadius: radius.lg,
+                            backgroundColor: s.previousRateText ? colors.feedback.success.subtle : colors.surface.alert,
+                          }}
                         >
-                          {s.previousRateText ? 'Higher rate' : 'Live now'}
-                        </Text>
+                          <Text
+                            variant="body12Medium"
+                            align="center"
+                            color={s.previousRateText ? colors.feedback.success.text : colors.feedback.error.text}
+                          >
+                            {s.previousRateText ? 'Higher rate' : 'Live now'}
+                          </Text>
+                        </View>
                         {s.logo ? (
                           <Image
                             source={{ uri: s.logo }}

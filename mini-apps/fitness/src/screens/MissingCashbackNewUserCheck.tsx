@@ -25,7 +25,8 @@
  * slip); corrected to "Yes, I'm a new user" here.
  */
 import React, { useState } from 'react';
-import { View, Alert } from 'react-native';
+import { View } from 'react-native';
+import { dialog } from '../lib/dialog';
 import Svg, { Path } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
@@ -120,14 +121,16 @@ export function MissingCashbackNewUserCheck() {
               {/* Explains the choice in place. It used to open the
                   "Did you shop?" intake, restarting the claim mid-way. */}
               <Button
-                label="Learn More"
+                label="Learn more"
                 variant="link"
                 size={36}
                 onPress={() =>
-                  Alert.alert(
-                    'New or existing user?',
-                    `${merchant} pays a different cashback rate on a customer's first order. Choose "new user" only if this was your first ever order with ${merchant}; otherwise choose "existing user".`
-                  )
+                  dialog.show({
+                    type: 'single',
+                    title: 'New or existing user?',
+                    body: `${merchant} pays a different cashback rate on a customer’s first order. Choose “new user” only if this was your first ever order with ${merchant}; otherwise choose “existing user”.`,
+                    primaryLabel: 'Got it',
+                  })
                 }
               />
               <ForwardArrowGlyph size={iconSize[20]} color={colors.text.link} />

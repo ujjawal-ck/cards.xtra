@@ -253,6 +253,22 @@ export function Button({
     onPress?.();
   };
 
+  // Pressed feedback (spec §2.13): scale 0.97 + the variant's pressed fill.
+  const pressedBg =
+    variant === 'solid'
+      ? tone === 'accent'
+        ? colors.action.accent.hover
+        : colors.action.primary.hover
+      : variant === 'outline'
+        ? tone === 'main'
+          ? colors.action.tertiary.pressed
+          : colors.action.secondary.pressed
+        : variant === 'destructive'
+          ? colors.action.destructive.hover
+          : variant === 'subtle'
+            ? colors.action.secondary.pressed
+            : undefined;
+
   const containerStyle: StyleProp<ViewStyle> = [
     {
       alignSelf: fullWidth ? 'stretch' : 'flex-start',
@@ -260,7 +276,9 @@ export function Button({
       alignItems: 'center',
       justifyContent: 'center',
       gap: spacing[4],
-      height: isLink ? config.linkLineHeight : config.height,
+      // minHeight (not height): labels may wrap to 2 lines at 130 % font.
+      minHeight: isLink ? config.linkLineHeight : config.height,
+      paddingVertical: isLink || isIconOnly ? 0 : spacing[4],
       width: isIconOnly ? config.height : undefined,
       borderRadius: isLink ? 0 : config.radius,
       // Full-width buttons centre their label, so the size's large side
@@ -281,7 +299,14 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: interactionBlocked, busy: loading }}
       onPress={interactionBlocked ? undefined : handlePress}
-      style={containerStyle}
+      style={({ pressed }) => [
+        containerStyle,
+        pressed && !interactionBlocked
+          ? isLink
+            ? { opacity: 0.6 }
+            : { transform: [{ scale: 0.97 }], ...(pressedBg ? { backgroundColor: pressedBg } : null) }
+          : null,
+      ]}
     >
       {loading ? (
         <ActivityIndicator color={resolvedLabelColor} />
@@ -299,8 +324,10 @@ export function Button({
               // lines at larger font sizes). No adjustsFontSizeToFit: on
               // Android it cut the label at a word ("Apply") instead of
               // shrinking it.
-              numberOfLines={1}
+              numberOfLines={2}
+              align="center"
               style={[
+                { flexShrink: 1 },
                 isLink ? { textDecorationLine: 'underline' } : undefined,
               ]}
             >

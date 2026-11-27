@@ -338,7 +338,7 @@ export function WithdrawVerifyOTP() {
         <FooterButtons
           buttons="single"
           size={52}
-          color="second"
+          color="main"
           primaryLabel="Verify OTP"
           primaryLoading={busy}
           onPrimary={verifyAndPay}

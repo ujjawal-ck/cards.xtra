@@ -171,7 +171,7 @@ export const CashbackNotConfirmedSheet = forwardRef<
         {/* Footer — REUSED, cobalt single CTA per Figma. */}
         <FooterButtons
           buttons="single"
-          color="second"
+          color="main"
           primaryLabel="Ok, Got It"
           onPrimary={() => sheetRef.current?.dismiss()}
           style={{ paddingBottom: insets.bottom }}

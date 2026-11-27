@@ -114,7 +114,7 @@ export function ProductListingScreen() {
     dialog.show({
       type: 'single',
       haptic: 'light',
-      title: 'Sort',
+      title: 'Sort by',
       content: (
         <View style={{ gap: spacing[4] }}>
           {(Object.keys(SORT_LABEL) as Sort[]).map((s) => (
@@ -140,7 +140,7 @@ export function ProductListingScreen() {
           ))}
         </View>
       ),
-      primaryLabel: 'Close',
+      primaryLabel: 'Done',
     });
 
   const rows: Product[][] = [];
@@ -150,8 +150,15 @@ export function ProductListingScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background.muted }}>
       <StatusBar style="dark" />
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
-        <Header leading="back" title={CATEGORY_TITLE[category]} onLeadingPress={() => navigation.goBack()} />
-        <ScrollView contentContainerStyle={{ paddingBottom: layout.bottomNavInset, gap: spacing[12] }}>
+        <Header
+          leading="back"
+          title={CATEGORY_TITLE[category]}
+          trailingIcon="search-outline"
+          trailingAccessibilityLabel="Search"
+          onTrailingPress={() => navigation.navigate('Search')}
+          onLeadingPress={() => navigation.goBack()}
+        />
+        <ScrollView contentContainerStyle={{ paddingBottom: spacing[48], gap: spacing[12] }}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -203,11 +210,12 @@ export function ProductListingScreen() {
               {list.length} {list.length === 1 ? 'product' : 'products'} ·{' '}
               {tags.length > 0 ? TAGS.filter((t) => tags.includes(t.id)).map((t) => t.label).join(', ') : SORT_LABEL[sort]}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Sort" onPress={openSort} hitSlop={spacing[12]}>
-              <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
-                Sort
-              </Text>
-            </Pressable>
+            <Chip
+              label={sort === 'cashback' ? 'Highest cashback' : sort === 'protein' ? 'Protein per scoop' : '₹ per gram'}
+              size={32}
+              trailingIcon="filter-sliders"
+              onPress={openSort}
+            />
           </View>
 
           {ratesFailed ? (
@@ -223,8 +231,9 @@ export function ProductListingScreen() {
 
           {list.length === 0 ? (
             <ScreenState
-              title="No matching products"
-              body="Try removing a filter."
+              variant="no-results"
+              title="No matching results"
+              body="Try adjusting your filters."
               actionLabel="Clear filters"
               onAction={() => setTags([])}
             />

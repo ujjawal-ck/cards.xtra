@@ -50,7 +50,7 @@ export function MissingCashbackTicketSuccess() {
               // Was a no-op link.
               onPress={() => navigation.navigate('MissingCashbackHelp')}
             >
-              <Text variant="body14SemiBold" color={colors.action.accent.default}>
+              <Text variant="body14SemiBold" color={colors.text.link}>
                 Learn More →
               </Text>
             </Pressable>

@@ -18,7 +18,8 @@
  *           FeedbackAppreciatedSheet.
  */
 import React, { useRef } from 'react';
-import { View, ScrollView, Alert } from 'react-native';
+import { View, ScrollView } from 'react-native';
+import { dialog } from '../lib/dialog';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -57,10 +58,15 @@ export function MissingCashbackHelp() {
     // A failed lookup is not "no visits": it used to send people to the Oops
     // screen saying they hadn't shopped via CashKaro in 30 days.
     if (isError) {
-      Alert.alert('Couldn’t check your store visits', 'Check your connection and try again.', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Try again', onPress: () => refetch() },
-      ]);
+      dialog.show({
+        type: 'dual',
+        media: 'connection',
+        title: 'Couldn’t check your store visits',
+        body: 'Check your connection and try again.',
+        secondaryLabel: 'Not now',
+        primaryLabel: 'Try again',
+        onPrimary: () => void refetch(),
+      });
       return;
     }
     const hasVisits = (retailers?.length ?? 0) > 0;

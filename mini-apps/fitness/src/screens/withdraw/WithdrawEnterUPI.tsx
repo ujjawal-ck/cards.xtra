@@ -146,7 +146,7 @@ export function WithdrawEnterUPI() {
         <FooterButtons
           buttons="single"
           size={52}
-          color="second"
+          color="main"
           strip="tnc"
           primaryLabel="Get Paid"
           stripText="I agree to the terms & conditions governing payment transfer request listed here."

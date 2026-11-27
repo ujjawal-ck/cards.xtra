@@ -108,20 +108,10 @@ export function DialogHost() {
             backgroundColor: colors.border.default,
           }}
         />
-        <View style={{ gap: spacing[8], paddingTop: spacing[8] }}>
+        {/* Figma 61:7145: media, title and body centred; extra content stays left. */}
+        <View style={{ gap: spacing[8], paddingTop: spacing[8], alignItems: 'center' }}>
           {options.media === 'alert' ? (
-            <View
-              style={{
-                width: mediaSize[64],
-                height: mediaSize[64],
-                borderRadius: radius.full,
-                backgroundColor: colors.feedback.warning.subtle,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon name="desc-exclamation" size={iconSize[32]} color={colors.feedback.warning.text} />
-            </View>
+            <Icon name="desc-exclamation" size={iconSize[48]} color={colors.feedback.warning.border} />
           ) : options.media ? (
             <Image
               source={stateArt[options.media]}
@@ -130,11 +120,11 @@ export function DialogHost() {
               accessibilityIgnoresInvertColors
             />
           ) : null}
-          <Text variant="heading20SemiBold" color={colors.text.primary} accessibilityRole="header">
+          <Text variant="heading20SemiBold" color={colors.text.primary} accessibilityRole="header" align="center">
             {options.title}
           </Text>
           {options.body ? (
-            <Text variant="body14Regular" color={colors.text.secondary}>
+            <Text variant="body14Regular" color={colors.text.secondary} align="center">
               {options.body}
             </Text>
           ) : null}

@@ -13,7 +13,12 @@ type Shadow = {
   shadowColor: string; shadowOffset: { width: number; height: number };
   shadowOpacity: number; shadowRadius: number; elevation: number;
 };
-const s = (y: number, blur: number, opacity: number, color = '#000000', androidEl = blur): Shadow => ({
+// Android draws `elevation` as a Material shadow far heavier than the Figma
+// 6–10 % blur, so map blur to a light elevation (design review, 27 Nov 2026):
+// 2 → 1, 8 → 2, 16 → 3, 24 → 4, 32 → 6.
+const androidFor = (blur: number): number =>
+  blur <= 2 ? 1 : blur <= 8 ? 2 : blur <= 16 ? 3 : blur <= 24 ? 4 : 6;
+const s = (y: number, blur: number, opacity: number, color = '#000000', androidEl = androidFor(blur)): Shadow => ({
   shadowColor: color, shadowOffset: { width: 0, height: y },
   shadowOpacity: opacity, shadowRadius: blur, elevation: androidEl,
 });
@@ -27,7 +32,7 @@ export const elevation = {
     // Large blur + small offset + a gentle Android elevation so the shadow
     // reads as a soft halo on both platforms, not a hard drop. Used on the
     // Review Us counter tiles and review cards.
-    glow: s(6, 24, 0.10, '#000000', 5),
+    glow: s(6, 24, 0.10, '#000000', 3),
   },
   neutral: {
     xs: s(1, 2, 0.10),  sm: s(2, 8, 0.14),  md: s(4, 16, 0.18),

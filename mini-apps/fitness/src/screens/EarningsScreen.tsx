@@ -25,7 +25,7 @@
  * the spec calls out). The spec'd 360×102 white-fade wrapper for the
  * tab bar isn't in the current FloatingBottomNav — left as a flag.
  */
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { View, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
@@ -110,11 +110,11 @@ export function EarningsScreen() {
   // Replay the slot-machine roll on every focus. The balance refetch itself is
   // handled inside useEarnings (useRefetchOnFocus), so this only drives the
   // animation token.
-  useFocusEffect(
-    useCallback(() => {
-      setRollToken((t) => t + 1);
-    }, [])
-  );
+  // Roll the total only when it changes (design review #17), not on every
+  // tab focus: replaying on each visit felt slow.
+  useEffect(() => {
+    if (earnings?.totalEarnings) setRollToken((t) => t + 1);
+  }, [earnings?.totalEarnings]);
 
   // Breakup sheets — tapping the Cashback / Rewards stat card on the
   // masthead opens the matching sheet (Figma 2898:166495 / 2898:165012).
@@ -304,7 +304,7 @@ export function EarningsScreen() {
               beat after the previous, replaying on every tab focus. The
               section `gap` lives here (not contentContainerStyle) so it spaces
               the cascade's wrapper rows. */}
-          <StaggeredEntrance style={{ gap: spacing[24] }}>
+          <StaggeredEntrance replayOnFocus={false} style={{ gap: spacing[24] }}>
           {/* 1. Masthead — REUSED earnings variant (defaults match
               spec: ₹1,500 / Your All Time Earnings / Cashback ₹1500.0
               / Rewards ₹0.0). No screen-level horizontal padding here —
@@ -515,10 +515,10 @@ export function EarningsScreen() {
                   No store visits yet. Shop through GainKaro and your visits show here.
                 </Text>
               ) : (
-                visits.map((v) => {
+                visits.slice(0, 5).map((v) => {
                   const fresh = Date.now() - v.at < 72 * 60 * 60 * 1000;
                   return (
-                    <View key={v.slug} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[12] }}>
+                    <View key={`${v.slug}-${v.at}`} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[12] }}>
                       <View
                         style={{
                           width: spacing[32],

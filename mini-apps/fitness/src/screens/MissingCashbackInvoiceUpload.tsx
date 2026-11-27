@@ -14,7 +14,8 @@
  * Imports: Header, Text, Button (atoms); expo-image-picker; actions hook.
  */
 import React, { useState } from 'react';
-import { View, Pressable, ScrollView, Image, Alert } from 'react-native';
+import { View, Pressable, ScrollView, Image } from 'react-native';
+import { dialog } from '../lib/dialog';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import * as ImagePicker from 'expo-image-picker';
@@ -56,7 +57,13 @@ export function MissingCashbackInvoiceUpload() {
   const pick = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Permission needed', 'Allow photo access to attach an invoice screenshot.');
+      dialog.show({
+        type: 'single',
+        media: 'alert',
+        title: 'Allow photo access',
+        body: 'Allow photo access in your phone settings to attach an invoice screenshot.',
+        primaryLabel: 'Got it',
+      });
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -166,8 +173,8 @@ export function MissingCashbackInvoiceUpload() {
                 backgroundColor: colors.background.muted,
               }}
             >
-              <PlusGlyph color={colors.action.accent.default} />
-              <Text variant="body14SemiBold" color={colors.action.accent.default}>
+              <PlusGlyph color={colors.text.link} />
+              <Text variant="body14SemiBold" color={colors.text.link}>
                 Add screenshot
               </Text>
               <Text variant="body12Regular" color={colors.text.secondary}>

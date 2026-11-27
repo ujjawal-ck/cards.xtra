@@ -302,7 +302,7 @@ export function OrdersList() {
           strip="caption"
           stripTone="brand"
           stripText={`${draftCount} filter${draftCount === 1 ? '' : 's'} selected`}
-          color="second"
+          color="main"
           primaryLabel="Apply Filter"
           secondaryLabel="Clear"
           onPrimary={applyFilters}

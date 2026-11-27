@@ -40,7 +40,7 @@ const storeRefs = FITNESS_STORES.map((s) => ({ slug: s.slug, name: s.name }));
 
 function SectionTitle({ children }: { children: string }) {
   return (
-    <Text variant="body16SemiBold" color={colors.text.primary} accessibilityRole="header">
+    <Text variant="heading18SemiBold" color={colors.text.primary} accessibilityRole="header" style={{ marginBottom: spacing[8] }}>
       {children}
     </Text>
   );
@@ -84,7 +84,7 @@ export function SearchScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background.default }}>
+    <View style={{ flex: 1, backgroundColor: colors.background.muted }}>
       <StatusBar style="dark" />
       <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1 }}>
         {/* Search field */}
@@ -103,6 +103,7 @@ export function SearchScreen() {
               borderRadius: radius.lg,
               borderWidth: borderWidth.thin,
               borderColor: colors.border.default,
+              backgroundColor: colors.surface.default,
             }}
           >
             <Icon name="search-outline" size={iconSize[20]} color={colors.icon.features} />
@@ -151,21 +152,32 @@ export function SearchScreen() {
               ) : null}
               <View style={{ gap: spacing[4] }}>
                 <SectionTitle>Try searching</SectionTitle>
-                {SEARCH_SUGGESTIONS.map((s) => (
-                  <Pressable
-                    key={s}
-                    accessibilityRole="button"
-                    onPress={() => setQuery(s)}
-                    style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing[12] }}
-                  >
-                    <Text variant="body14Medium" color={colors.text.primary}>
-                      {s}
-                    </Text>
-                    <Text variant="body12Regular" color={colors.text.secondary}>
-                      {productCount(s)} products
-                    </Text>
-                  </Pressable>
-                ))}
+                <View style={{ borderRadius: radius.xl, backgroundColor: colors.surface.default, paddingHorizontal: spacing[16] }}>
+                  {SEARCH_SUGGESTIONS.map((s, i) => (
+                    <Pressable
+                      key={s}
+                      accessibilityRole="button"
+                      onPress={() => setQuery(s)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: spacing[12],
+                        paddingVertical: spacing[16],
+                        borderTopWidth: i > 0 ? borderWidth.thin : 0,
+                        borderTopColor: colors.border.subtle3,
+                      }}
+                    >
+                      <Icon name="search-outline" size={iconSize[20]} color={colors.icon.features} />
+                      <Text variant="body14Medium" color={colors.text.primary} style={{ flex: 1 }}>
+                        {s}
+                      </Text>
+                      <Text variant="body12Regular" color={colors.text.secondary}>
+                        {productCount(s)} products
+                      </Text>
+                      <Icon name="chevron-right" size={iconSize[20]} color={colors.icon.features} />
+                    </Pressable>
+                  ))}
+                </View>
               </View>
             </>
           ) : total === 0 ? (
@@ -181,6 +193,17 @@ export function SearchScreen() {
                 <View>
                   <SectionTitle>{`Products · ${results.products.length}`}</SectionTitle>
                   {results.products.map((p) => (
+                    <View
+                      key={p.id}
+                      style={{
+                        marginBottom: spacing[12],
+                        paddingHorizontal: spacing[12],
+                        borderRadius: radius.lg,
+                        borderWidth: borderWidth.thin,
+                        borderColor: colors.border.default,
+                        backgroundColor: colors.surface.default,
+                      }}
+                    >
                     <ProductCard
                       key={p.id}
                       layout="row"
@@ -190,6 +213,7 @@ export function SearchScreen() {
                       rateLoading={ratesLoading}
                       onPress={() => openProduct(p.id)}
                     />
+                    </View>
                   ))}
                 </View>
               ) : null}

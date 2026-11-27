@@ -106,7 +106,7 @@ export function MissingCashbackWhereDidYouShop() {
                   Couldn’t load your retailers.
                 </Text>
                 <Pressable accessibilityRole="button" onPress={() => refetch()} hitSlop={spacing[8]}>
-                  <Text variant="body14SemiBold" color={colors.action.accent.default}>
+                  <Text variant="body14SemiBold" color={colors.text.link}>
                     {isFetching ? 'Retrying…' : 'Retry'}
                   </Text>
                 </Pressable>

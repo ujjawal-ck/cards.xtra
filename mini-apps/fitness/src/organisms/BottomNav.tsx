@@ -52,7 +52,7 @@ import Animated, {
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Text, Icon } from '../atoms';
 import type { IconName } from '../atoms';
-import { colors, primitives, spacing, radius } from '../tokens';
+import { colors, spacing, radius, alpha, elevation } from '../tokens';
 
 export type BottomNavTab = 'home' | 'tools' | 'earnings' | 'profile';
 
@@ -121,7 +121,7 @@ function Spotlight() {
           height: EMITTER_H,
           borderBottomLeftRadius: EMITTER_H,
           borderBottomRightRadius: EMITTER_H,
-          backgroundColor: primitives.transparentWhite[80],
+          backgroundColor: alpha.white[80],
         }}
       />
     </View>
@@ -238,12 +238,8 @@ export function BottomNav({ activeTab, onTabPress, style }: BottomNavProps) {
           paddingHorizontal: PILL_PAD_X,
           borderRadius: radius.full,
           backgroundColor: colors.surface.dark,
-          // Custom shadow per spec — #000 @ 16%, y4, blur12.
-          shadowColor: primitives.slate[1000],
-          shadowOpacity: 0.16,
-          shadowOffset: { width: 0, height: 4 },
-          shadowRadius: 12,
-          elevation: 8,
+          // Floating pill shadow from the elevation tokens (light on Android).
+          ...elevation.neutral.md,
         },
         style,
       ]}

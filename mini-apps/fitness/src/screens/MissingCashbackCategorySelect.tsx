@@ -102,7 +102,7 @@ export function MissingCashbackCategorySelect() {
                       padding: spacing[16],
                       borderRadius: radius.lg,
                       borderWidth: isSel ? borderWidth.thick : borderWidth.thin,
-                      borderColor: isSel ? colors.action.accent.default : colors.border.default,
+                      borderColor: isSel ? colors.action.primary.default : colors.border.default,
                       backgroundColor: colors.surface.default,
                     }}
                   >
@@ -113,7 +113,7 @@ export function MissingCashbackCategorySelect() {
                         height: 20,
                         borderRadius: 10,
                         borderWidth: borderWidth.thick,
-                        borderColor: isSel ? colors.action.accent.default : colors.border.default,
+                        borderColor: isSel ? colors.action.primary.default : colors.border.default,
                         alignItems: 'center',
                         justifyContent: 'center',
                         marginTop: spacing[2],
@@ -121,7 +121,7 @@ export function MissingCashbackCategorySelect() {
                     >
                       {isSel ? (
                         <View
-                          style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.action.accent.default }}
+                          style={{ width: spacing[10], height: spacing[10], borderRadius: radius.full, backgroundColor: colors.action.primary.default }}
                         />
                       ) : null}
                     </View>

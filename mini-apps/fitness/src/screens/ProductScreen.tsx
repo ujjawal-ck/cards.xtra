@@ -17,11 +17,11 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Text, Input, SkeletonBlock, Button, Divider } from '../atoms';
+import { Text, Input, SkeletonBlock, Divider, Icon } from '../atoms';
 import { ProductCard, PRODUCT_CARD_RAIL_W, WhereToBuyRow, InlineMessage } from '../molecules';
-import { Header, MastheadHeader, FooterButtons, ScreenState } from '../organisms';
+import { Header, MastheadHeader, FooterButtons, ScreenState, CheckTubCard } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
-import { colors, spacing, radius, layout, elevation } from '../tokens';
+import { colors, spacing, radius, layout, elevation, iconSize } from '../tokens';
 import { PRODUCTS } from '../data/catalog/products';
 import { BRANDS } from '../data/catalog/brands';
 import { productImage, brandLogo } from '../assets/images/catalog';
@@ -32,7 +32,6 @@ import { buildSellerRows, type SellerRow } from '../lib/whereToBuy';
 import { getTypedPrice, setTypedPrice, useTypedPrices } from '../lib/typedPrices';
 import { formatINR } from '../lib/money';
 import { formatDate } from '../lib/formatDate';
-import { openUrl } from '../lib/openUrl';
 import { useClickOut } from '../lib/useClickOut';
 import { analytics, Events } from '../analytics';
 import type { RootStackParamList } from '../navigation/types';
@@ -210,8 +209,18 @@ export function ProductScreen() {
           {ratesLoading ? (
             <SkeletonBlock width="100%" height={spacing[40]} radius={radius.lg} />
           ) : top ? (
-            <View style={{ padding: spacing[12], borderRadius: radius.lg, backgroundColor: colors.feedback.success.subtle }}>
-              <Text variant="body14SemiBold" color={colors.cashback.text}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing[8],
+                padding: spacing[12],
+                borderRadius: radius.lg,
+                backgroundColor: colors.cashback.subtle,
+              }}
+            >
+              <Icon name="desc-cashback" size={iconSize[16]} color={colors.cashback.text} />
+              <Text variant="body14SemiBold" color={colors.cashback.text} style={{ flex: 1 }}>
                 Up to {rateText(top)} cashback at {knownCount} {knownCount === 1 ? 'store' : 'stores'}
               </Text>
             </View>
@@ -295,8 +304,7 @@ export function ProductScreen() {
                 {formatINR(typed!)} ÷ {Math.round(result.activeGrams).toLocaleString('en-IN')} g {unit}.
                 {afterCashbackTotal !== null && top
                   ? ` After up to ${rateText(top)} cashback you pay about ${formatINR(afterCashbackTotal)}.`
-                  : ''}{' '}
-                Per label claim.
+                  : ''}
               </Text>
             </>
           ) : null}
@@ -326,7 +334,16 @@ export function ProductScreen() {
               style={{ marginTop: spacing[12] }}
             />
           ) : (
-            rows.map((r, i) => (
+            <View
+              style={{
+                marginTop: spacing[12],
+                paddingHorizontal: spacing[16],
+                borderRadius: radius.xl,
+                backgroundColor: colors.surface.default,
+                ...elevation.light.sm,
+              }}
+            >
+            {rows.map((r, i) => (
               <View key={r.slug}>
                 {i > 0 ? <Divider style="solid" /> : null}
                 <WhereToBuyRow
@@ -342,13 +359,14 @@ export function ProductScreen() {
                   onSeeRates={() => navigation.navigate('Store', { slug: r.slug })}
                 />
               </View>
-            ))
+            ))}
+            </View>
           )}
           <Pressable
             accessibilityRole="link"
             onPress={() => navigation.navigate('AllStores')}
             hitSlop={spacing[12]}
-            style={{ paddingTop: spacing[8] }}
+            style={{ paddingTop: spacing[12] }}
           >
             <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
               See all stores
@@ -357,46 +375,8 @@ export function ProductScreen() {
         </View>
 
         {/* Check your tub */}
-        <View style={{ marginTop: spacing[8], backgroundColor: colors.surface.default, padding: spacing[16], gap: spacing[12] }}>
-          <Text variant="heading18SemiBold" color={colors.text.primary} accessibilityRole="header">
-            Check your tub
-          </Text>
-          {brand.verifySteps.length > 0 ? (
-            <>
-              <Text variant="body14Regular" color={colors.text.secondary}>
-                {brand.name} says to check your pack like this:
-              </Text>
-              <View style={{ gap: spacing[8], padding: spacing[12], borderRadius: radius.lg, backgroundColor: colors.background.muted }}>
-                {brand.verifySteps.map((step, i) => (
-                  <View key={step} style={{ flexDirection: 'row', gap: spacing[8] }}>
-                    <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
-                      {i + 1}
-                    </Text>
-                    <Text variant="body14Regular" color={colors.text.primary} style={{ flex: 1 }}>
-                      {step}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-              {brand.verifyUrl ? (
-                <Button
-                  label={`Open ${brand.name}’s check`}
-                  variant="outline"
-                  tone="main"
-                  size={44}
-                  fullWidth
-                  onPress={() => openUrl(brand.verifyUrl)}
-                />
-              ) : null}
-              <Text variant="body12Regular" color={colors.text.secondary}>
-                We don’t test products. Steps are from the brand’s own page, checked on {formatDate(brand.checkedOn)}.
-              </Text>
-            </>
-          ) : (
-            <Text variant="body12Regular" color={colors.text.secondary}>
-              We don’t test products.
-            </Text>
-          )}
+        <View style={{ marginTop: spacing[8], backgroundColor: colors.surface.default, padding: spacing[16] }}>
+          <CheckTubCard brand={brand} />
         </View>
 
         {/* Similar products */}
@@ -415,7 +395,7 @@ export function ProductScreen() {
               showsHorizontalScrollIndicator={false}
               snapToInterval={PRODUCT_CARD_RAIL_W + spacing[12]}
               decelerationRate="fast"
-              contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[12], alignItems: 'flex-start' }}
+              contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[12] }}
             >
               {similar.map((p) => {
                 const b = BRANDS.find((x) => x.id === p.brandId);
@@ -454,8 +434,12 @@ export function ProductScreen() {
       </View>
 
       {/* Sticky Shop & Earn to the store paying the most */}
-      {best ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface.default, ...elevation.light.up }}>
+      {ratesLoading ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface.default }}>
+          <FooterButtons buttons="single" size={52} shadow="on" color="main" primaryLabel="Shop & Earn" primaryDisabled />
+        </View>
+      ) : best ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface.default }}>
           <FooterButtons
             buttons="single"
             size={52}

@@ -64,11 +64,15 @@ function RailCard(props: ProductCardProps) {
       onPress={onPress}
       style={({ pressed }) => ({
         width: layout === 'grid' ? '100%' : PRODUCT_CARD_RAIL_W,
+        // Equal heights in a row: stretch to the tallest card; the cashback
+        // slot sits at the bottom (design review #7).
+        alignSelf: 'stretch',
+        flexGrow: layout === 'grid' ? 1 : 0,
         padding: spacing[12],
         gap: spacing[8],
         borderRadius: radius.lg,
         borderWidth: borderWidth.thin,
-        borderColor: colors.border.subtle3,
+        borderColor: colors.border.default,
         backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
       })}
     >
@@ -87,15 +91,15 @@ function RailCard(props: ProductCardProps) {
           <View
             style={{
               position: 'absolute',
-              top: spacing[6],
-              left: spacing[6],
-              paddingHorizontal: spacing[6],
+              top: spacing[8],
+              left: spacing[8],
+              paddingHorizontal: spacing[8],
               paddingVertical: spacing[2],
               borderRadius: radius.xs,
               backgroundColor: colors.surface.default,
             }}
           >
-            <Text variant="caption10Medium" color={colors.text.secondary}>
+            <Text variant="caption10SemiBold" color={colors.feedback.success.text}>
               {tag}
             </Text>
           </View>
@@ -109,7 +113,7 @@ function RailCard(props: ProductCardProps) {
         <Text variant="body14SemiBold" color={colors.text.primary}>
           {product.name} · {packLabel(product.packGrams)}
         </Text>
-        <Text variant="caption10Regular" color={colors.text.secondary}>
+        <Text variant="body12Regular" color={colors.text.secondary}>
           {productFacts(product)}
         </Text>
       </View>
@@ -124,17 +128,19 @@ function RailCard(props: ProductCardProps) {
       ) : null}
 
       {rateLoading ? (
-        <SkeletonBlock width="100%" height={spacing[40]} radius={radius.sm} />
+        <SkeletonBlock width="100%" height={spacing[40]} radius={radius.sm} style={{ marginTop: 'auto' }} />
       ) : topRate ? (
         <View
           style={{
+            marginTop: 'auto',
             flexDirection: 'row',
             alignItems: 'center',
             gap: spacing[4],
             paddingHorizontal: spacing[8],
             paddingVertical: spacing[4],
             borderRadius: radius.sm,
-            backgroundColor: colors.feedback.success.subtle,
+            // One cashback pill everywhere: peach fill + Saffron 700 text.
+            backgroundColor: colors.cashback.subtle,
           }}
         >
           <Icon name="desc-cashback" size={iconSize[16]} color={colors.cashback.text} />
@@ -181,7 +187,7 @@ function RowCard(props: ProductCardProps) {
         <Text variant="body14SemiBold" color={colors.text.primary}>
           {product.name} · {packLabel(product.packGrams)}
         </Text>
-        <Text variant="caption10Regular" color={colors.text.secondary}>
+        <Text variant="body12Regular" color={colors.text.secondary}>
           {productFacts(product)}
         </Text>
       </View>
@@ -190,13 +196,13 @@ function RowCard(props: ProductCardProps) {
         <SkeletonBlock width={spacing[40]} height={spacing[48]} />
       ) : topRate ? (
         <View style={{ alignItems: 'flex-end' }}>
-          <Text variant="caption10Regular" color={colors.text.secondary}>
+          <Text variant="body12Regular" color={colors.text.secondary}>
             Up to
           </Text>
           <Text variant="heading20Bold" color={colors.cashback.text}>
             {rateText(topRate)}
           </Text>
-          <Text variant="caption10Regular" color={colors.text.secondary}>
+          <Text variant="body12Regular" color={colors.text.secondary}>
             cashback
           </Text>
         </View>

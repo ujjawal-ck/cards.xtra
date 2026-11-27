@@ -173,7 +173,7 @@ export function ProfileScreen() {
           {/* Staggered entrance — masthead + each list card fade + rise into
               place in sequence, replaying on every tab focus. Section `gap`
               moved here so it spaces the cascade's wrapper rows. */}
-          <StaggeredEntrance style={{ gap: spacing[16] }}>
+          <StaggeredEntrance replayOnFocus={false} style={{ gap: spacing[16] }}>
           {/* 1. Masthead — REUSED 'profile' variant (defaults match
               spec: Manikandan / maan@gmail.com · 8324 + saffron
               avatar + cobalt Edit Profile via the Button atom). */}

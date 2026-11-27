@@ -66,6 +66,8 @@ export interface HeaderProps {
   align?: HeaderAlign;
   title?: string;
   trailingIcon?: IconName;
+  /** Screen-reader label for the trailing icon ("Search", "Share"). */
+  trailingAccessibilityLabel?: string;
   onLeadingPress?: () => void;
   onTrailingPress?: () => void;
   /** Optional tabs row below the header (uses the TabPrimary molecule). */
@@ -156,9 +158,10 @@ type LeadingSpec = {
 const LEADING_SPEC: Record<HeaderLeading, LeadingSpec> = {
   back: {
     renderGlyph: (color) => (
-      <BackArrowGlyph size={iconSize[32]} color={color} />
+      <BackArrowGlyph size={iconSize[24]} color={color} />
     ),
-    glyphSize: iconSize[32],
+    // HDR-1: 24 dp back icon, hit area 48 via hitSlop.
+    glyphSize: iconSize[24],
     rowGap: spacing[8],
     padV: spacing[12],
     padH: spacing[16],
@@ -182,6 +185,7 @@ export function Header({
   align = 'start',
   title,
   trailingIcon,
+  trailingAccessibilityLabel,
   onLeadingPress,
   onTrailingPress,
   tabs,
@@ -225,7 +229,7 @@ export function Header({
           onPress={onLeadingPress}
           accessibilityRole="button"
           accessibilityLabel={leading === 'back' ? 'Back' : 'Close'}
-          hitSlop={spacing[8]}
+          hitSlop={spacing[12]}
           style={{
             width: spec.glyphSize,
             height: spec.glyphSize,
@@ -257,8 +261,8 @@ export function Header({
           <Pressable
             onPress={onTrailingPress}
             accessibilityRole="button"
-            accessibilityLabel="Header action"
-            hitSlop={spacing[8]}
+            accessibilityLabel={trailingAccessibilityLabel ?? 'More options'}
+            hitSlop={spacing[12]}
             style={{
               width: TRAILING_SLOT,
               height: TRAILING_SLOT,

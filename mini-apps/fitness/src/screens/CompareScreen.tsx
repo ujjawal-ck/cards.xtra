@@ -82,6 +82,7 @@ export function CompareScreen() {
           leading="back"
           title="Compare"
           trailingIcon={items.length > 0 ? 'social-app-outline' : undefined}
+          trailingAccessibilityLabel="Share compare"
           onTrailingPress={share}
           onLeadingPress={() => navigation.goBack()}
         />

@@ -84,7 +84,7 @@ export function MissingCashbackChooseDate() {
                   Couldn’t load your visit dates.
                 </Text>
                 <Pressable accessibilityRole="button" onPress={() => refetch()} hitSlop={spacing[8]}>
-                  <Text variant="body14SemiBold" color={colors.action.accent.default}>
+                  <Text variant="body14SemiBold" color={colors.text.link}>
                     {isFetching ? 'Retrying…' : 'Retry'}
                   </Text>
                 </Pressable>

@@ -177,7 +177,7 @@ export const PaymentProcessingSheet = forwardRef<
         {/* Footer — REUSED, cobalt single CTA per Figma. */}
         <FooterButtons
           buttons="single"
-          color="second"
+          color="main"
           primaryLabel="Browse stores"
           onPrimary={handlePrimary}
           style={{ paddingBottom: insets.bottom }}

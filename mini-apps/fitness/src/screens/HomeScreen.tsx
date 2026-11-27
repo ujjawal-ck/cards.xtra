@@ -30,7 +30,7 @@ import { Text, Icon, SkeletonBlock } from '../atoms';
 import { ProductCard, PRODUCT_CARD_RAIL_W, InlineMessage } from '../molecules';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useFloatingNavClearance } from '../navigation/floatingNav';
-import { colors, spacing, radius, borderWidth, iconSize, elevation, gradients, mediaSize } from '../tokens';
+import { colors, spacing, radius, borderWidth, iconSize, elevation, gradients, mediaSize, opacity } from '../tokens';
 import { catalogImages, categoryImage, brandLogo } from '../assets/images/catalog';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { useEarnings } from '../query/useEarnings';
@@ -263,7 +263,8 @@ function ToolCard({
         gap: spacing[8],
         borderRadius: radius.xl,
         backgroundColor: background,
-        opacity: pressed ? 0.85 : 1,
+        opacity: pressed ? opacity[80] : 1,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
       <Image
@@ -278,7 +279,7 @@ function ToolCard({
         {body}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[4] }}>
-        <Text variant="body12SemiBold" color={colors.action.tertiary.text}>
+        <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
           {linkLabel}
         </Text>
         <Icon name="chevron-right" size={iconSize[16]} color={colors.action.tertiary.text} />
@@ -299,7 +300,7 @@ function BrandTile({ brand, logoUri, onPress }: { brand: Brand; logoUri?: string
         height: BRAND_TILE_H,
         borderRadius: radius.lg,
         borderWidth: borderWidth.thin,
-        borderColor: colors.border.subtle3,
+        borderColor: colors.border.default,
         backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
         alignItems: 'center',
         justifyContent: 'center',
@@ -491,13 +492,12 @@ export function HomeScreen() {
         </View>
 
         {offline && stores && dataUpdatedAt ? (
-          <Text
-            variant="body12Regular"
-            color={colors.text.secondary}
-            style={{ paddingHorizontal: spacing[16], marginTop: -spacing[8] }}
-          >
-            You’re offline. Rates last updated {clockTime(dataUpdatedAt)}
-          </Text>
+          <InlineMessage
+            tone="warning"
+            title="You’re offline. Connect to see live rates."
+            message={`Rates last updated ${clockTime(dataUpdatedAt)}`}
+            style={{ marginHorizontal: spacing[16] }}
+          />
         ) : null}
 
         {/* 2–3. Guest strip / signed-in earnings */}
@@ -557,7 +557,7 @@ export function HomeScreen() {
             showsHorizontalScrollIndicator={false}
             snapToInterval={PRODUCT_CARD_RAIL_W + spacing[12]}
             decelerationRate="fast"
-            contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[12], alignItems: 'flex-start' }}
+            contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[12] }}
           >
             {proteinRail.map((p) => (
               <ProductCard

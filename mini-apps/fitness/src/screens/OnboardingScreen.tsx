@@ -99,7 +99,7 @@ const AUTO_ADVANCE_MS = 5350;
 // Headline box minimum: three heading28 lines (3 × 36 lineHeight), so a
 // 2-line headline doesn't shift the layout when the crossfade swaps text.
 // minHeight (not height) so it grows at 130 % font (P1-16).
-const HEADLINE_MIN_HEIGHT = 36 * 3;
+const HEADLINE_MIN_HEIGHT = 42 * 3; // display36ExtraBold lineHeight 42
 /** Saffron blend over the top of each slide photo (Figma). */
 const SLIDE_TOP_FADE = 260;
 /** Dark fade at the bottom, behind the CTA and "Log in" link. */
@@ -780,7 +780,7 @@ export function OnboardingScreen() {
             flex: 1,
             paddingTop: spacing[64],
             paddingBottom: spacing[32],
-            paddingHorizontal: spacing[20],
+            paddingHorizontal: spacing[16],
             justifyContent: 'space-between',
           }}
         >
@@ -797,7 +797,7 @@ export function OnboardingScreen() {
           >
             <Animated.View style={headlineStyle}>
               <Text
-                variant="heading28Bold"
+                variant="display36ExtraBold"
                 color={colors.text.primary}
                 accessibilityRole="header"
                 align="center"
@@ -927,9 +927,9 @@ export function OnboardingScreen() {
                   width: screenW,
                   paddingTop: spacing[24],
                   paddingBottom: keyboardShown
-                    ? spacing[20]
-                    : insets.bottom + spacing[20],
-                  paddingHorizontal: spacing[20],
+                    ? spacing[24]
+                    : insets.bottom + spacing[24],
+                  paddingHorizontal: spacing[16],
                   gap: spacing[24],
                   alignItems: 'flex-start',
                 }}
@@ -942,7 +942,7 @@ export function OnboardingScreen() {
                   }}
                 >
                   <Text
-                    variant="heading24SemiBold"
+                    variant="heading20SemiBold"
                     color={colors.text.primary}
                     align="center"
                   >
@@ -1039,9 +1039,9 @@ export function OnboardingScreen() {
                   width: screenW,
                   paddingTop: spacing[24],
                   paddingBottom: keyboardShown
-                    ? spacing[20]
-                    : insets.bottom + spacing[20],
-                  paddingHorizontal: spacing[20],
+                    ? spacing[24]
+                    : insets.bottom + spacing[24],
+                  paddingHorizontal: spacing[16],
                   gap: spacing[24],
                   alignItems: 'flex-start',
                 }}
@@ -1054,7 +1054,7 @@ export function OnboardingScreen() {
                   }}
                 >
                   <Text
-                    variant="heading24SemiBold"
+                    variant="heading20SemiBold"
                     color={colors.text.primary}
                     align="center"
                   >

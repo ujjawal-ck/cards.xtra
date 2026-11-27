@@ -15,7 +15,7 @@ import { Text, Icon } from '../atoms';
 import { ProductCard, PRODUCT_CARD_RAIL_W } from '../molecules';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useFloatingNavClearance } from '../navigation/floatingNav';
-import { colors, spacing, radius, iconSize, mediaSize, elevation } from '../tokens';
+import { colors, spacing, radius, iconSize, mediaSize, elevation, opacity } from '../tokens';
 import { catalogImages } from '../assets/images/catalog';
 import { PRODUCTS } from '../data/catalog/products';
 import { BRANDS } from '../data/catalog/brands';
@@ -57,7 +57,8 @@ function ToolCard({
         padding: spacing[16],
         borderRadius: radius.xl,
         backgroundColor: background,
-        opacity: pressed ? 0.85 : 1,
+        opacity: pressed ? opacity[80] : 1,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
       <Image
@@ -189,7 +190,7 @@ export function ToolsScreen() {
               showsHorizontalScrollIndicator={false}
               snapToInterval={PRODUCT_CARD_RAIL_W + spacing[12]}
               decelerationRate="fast"
-              contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[12], alignItems: 'flex-start' }}
+              contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[12] }}
             >
               {compared.map((p) => {
                 const b = BRANDS.find((x) => x.id === p.brandId);
