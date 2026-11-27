@@ -94,7 +94,7 @@ export function StoreCashbackTimelines({
     >
       {/* Title */}
       <Text variant="body16SemiBold" color={colors.text.primary} style={{ width: '100%' }}>
-        Important Details
+        Important details
       </Text>
 
       {/* Stat tiles — reuse the cashback-timelines grid (full width) */}

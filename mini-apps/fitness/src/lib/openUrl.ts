@@ -6,9 +6,19 @@
 import { Linking } from 'react-native';
 
 export function openUrl(url?: string | null): void {
+  void tryOpenUrl(url);
+}
+
+/** Open a link; resolves false (never throws) when it couldn't open. */
+export async function tryOpenUrl(url?: string | null): Promise<boolean> {
   const clean = (url ?? '').trim();
-  if (!clean) return;
-  Linking.openURL(clean).catch(() => undefined);
+  if (!clean) return false;
+  try {
+    await Linking.openURL(clean);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**

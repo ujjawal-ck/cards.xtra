@@ -37,7 +37,7 @@ export interface StoreFaqProps {
 
 export function StoreFaq({
   items,
-  title = 'Frequently Asked Questions',
+  title = 'Frequently asked questions',
   style,
 }: StoreFaqProps) {
   // First accordion open by default (same as the card sheet's FAQ).

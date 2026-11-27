@@ -36,6 +36,7 @@ import { OrdersDetail } from '../screens/OrdersDetail';
 import { PrivacyPolicyScreen } from '../screens/PrivacyPolicyScreen';
 import { GetHelpScreen } from '../screens/GetHelpScreen';
 import { StoreScreen } from '../screens/StoreScreen';
+import { ClickOutTransitionScreen } from '../screens/ClickOutTransitionScreen';
 import { BrandScreen } from '../screens/BrandScreen';
 import { ProteinCalculatorScreen } from '../screens/ProteinCalculatorScreen';
 import { CheckTubScreen } from '../screens/CheckTubScreen';
@@ -119,6 +120,11 @@ export function RootNavigator() {
       <Stack.Screen name="GetHelp" component={GetHelpScreen} />
       <Stack.Screen name="WithdrawStack" component={WithdrawStack} />
       <Stack.Screen name="Store" component={StoreScreen} />
+      <Stack.Screen
+        name="ClickOutTransition"
+        component={ClickOutTransitionScreen}
+        options={{ animation: 'fade', gestureEnabled: false }}
+      />
       <Stack.Screen name="Brand" component={BrandScreen} />
       <Stack.Screen name="ProteinCalculator" component={ProteinCalculatorScreen} />
       <Stack.Screen name="CheckTub" component={CheckTubScreen} />

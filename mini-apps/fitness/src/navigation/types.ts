@@ -57,6 +57,8 @@ export type RootStackParamList = {
   /** A partner store's page (live CashKaro offer). `slug` is the offer's
    *  unique_identifier. */
   Store: { slug: string };
+  /** "Taking you to {store}" (Figma 66:4359): shows 1.2 s, then opens `url`. */
+  ClickOutTransition: { url: string; slug: string; name: string; offerLine?: string; logo?: string };
   /** A supplement brand: where it's sold (live store rates) and how the
    *  brand itself says to check a pack is authentic. */
   Brand: { brandId: string };

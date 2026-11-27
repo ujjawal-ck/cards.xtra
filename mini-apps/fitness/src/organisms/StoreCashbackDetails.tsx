@@ -77,7 +77,7 @@ const DEFAULTS = {
   percentText: '15%',
   cashbackText: 'Cashback',
   subtitle: 'on all mcaffeine orders',
-  bonusTitle: 'Bonus Offer',
+  bonusTitle: 'Bonus offer',
   bonusValue: 'Flat ₹50 Cashback',
   bonusSubtitle: 'on order over ₹150 once per user',
   timerValue: '01:23:59',
@@ -263,7 +263,7 @@ function CashbackDetails({
         }}
       >
         <Text variant="body12Medium" color={colors.text.link}>
-          View Cashback Rates
+          View cashback rates
         </Text>
         <ForwardArrowGlyph size={iconSize[12]} color={colors.text.link} />
       </Pressable>

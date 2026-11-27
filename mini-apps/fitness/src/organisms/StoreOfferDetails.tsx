@@ -76,7 +76,7 @@ export function StoreOfferDetails({
   offerText = DEFAULTS.offerText,
   code = DEFAULTS.code,
   onCopyCode,
-  seeDetailsLabel = 'See Offer Details',
+  seeDetailsLabel = 'See offer details',
   onSeeDetails,
   onHowToGet,
   style,
@@ -131,7 +131,7 @@ export function StoreOfferDetails({
               style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}
             >
               <Text variant="body12Medium" color={colors.text.link}>
-                Copy Code
+                Copy code
               </Text>
               <Icon name="copy-outline" size={iconSize[12]} color={colors.text.link} />
             </Pressable>

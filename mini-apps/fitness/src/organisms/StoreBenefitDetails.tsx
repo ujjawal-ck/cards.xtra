@@ -108,7 +108,7 @@ export function StoreBenefitDetails({
         style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2], width: '100%' }}
       >
         <Text variant="body12Medium" color={colors.text.link}>
-          See Offer Details
+          See offer details
         </Text>
         <ForwardArrowGlyph size={iconSize[12]} color={colors.text.link} />
       </Pressable>

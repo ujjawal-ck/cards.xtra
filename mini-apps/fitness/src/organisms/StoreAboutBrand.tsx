@@ -155,7 +155,7 @@ export function StoreAboutBrand({
               numberOfLines={1}
               style={{ flexShrink: 0 }}
             >
-              {expanded ? 'View Less' : 'View More'}
+              {expanded ? 'View less' : 'View more'}
             </Text>
           </Pressable>
         </View>

@@ -14,6 +14,7 @@ export const opacity = {
   32: 0.32,    // soft scrims · disabled chrome
   40: 0.40,    // disabled state · medium scrim
   50: 0.50,    // modal scrim · standard overlay
+  60: 0.60,    // GainKaro scrim behind sheets and dialogs (spec §1.4)
   80: 0.80,    // heavy scrim · image protection
   90: 0.90,    // near-opaque · scrolled-header translucency
   100: 1,      // fully opaque

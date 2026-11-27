@@ -50,7 +50,7 @@ function cashbackCtaLabel(cb?: OfferCashback, secondaryCount = 0): string {
   if (!isFinite(amt) || amt <= 0) return 'Shop & Earn Cashback';
   // Trim a trailing ".0"/".00" so "5.00" → "5", but keep "5.20" → "5.2".
   const pretty = String(parseFloat(amt.toFixed(2)));
-  const prefix = secondaryCount > 0 ? 'Upto' : 'Flat';
+  const prefix = secondaryCount > 0 ? 'up to' : 'Flat';
   const unit = cb?.payment_type === 'flat' ? `₹${pretty}` : `${pretty}%`;
   return `Shop & Earn ${prefix} ${unit}`;
 }
@@ -154,6 +154,8 @@ function stripHtml(html?: string): string | undefined {
 import type { IconName } from '../atoms';
 
 export interface TimelineTile {
+  /** Which fact the tile shows (drives its info sheet). */
+  kind: 'track' | 'confirm' | 'appOrders';
   label: string;
   metric: string;
   unit: string;
@@ -254,9 +256,29 @@ export function mapOfferStore(res: any): OfferStoreDetail | null {
   const name = storeDisplayName(a.unique_identifier ?? data.id, a.name);
   const cb: OfferCashback | undefined = a.cashback;
 
-  const appTracks = !!(a.app_tracking_enabled_android || a.app_tracking_enabled_ios);
-  const track = splitMetric(a.tracking_speed, 'Hours');
-  const confirm = splitMetric(a.expected_confirmation_days, 'Days');
+  // P1-03: a timeline tile exists only when the API sent its value. The
+  // app-orders tile needs the Android field itself (absent ≠ "No").
+  const appField = a.app_tracking_enabled_android;
+  const hasAppField = appField !== undefined && appField !== null && appField !== '';
+  const appTracks = hasAppField && (appField === true || appField === 1 || String(appField).toLowerCase() === 'true' || String(appField) === '1');
+  const track = splitMetric(a.tracking_speed, 'hours');
+  const confirm = splitMetric(a.expected_confirmation_days, 'days');
+  const timelineTiles: TimelineTile[] = [];
+  if (track.metric !== '—') {
+    timelineTiles.push({ kind: 'track', label: 'Pending within', metric: track.metric, unit: track.unit.toLowerCase() });
+  }
+  if (confirm.metric !== '—') {
+    timelineTiles.push({ kind: 'confirm', label: 'Cashback confirms in', metric: confirm.metric, unit: confirm.unit.toLowerCase() });
+  }
+  if (hasAppField) {
+    timelineTiles.push({
+      kind: 'appOrders',
+      label: `Cashback on ${name} app orders?`,
+      metric: appTracks ? 'Yes' : 'No',
+      unit: '',
+      unitHidden: true,
+    });
+  }
 
   // cashback_type 'Rewards' → tiered "Upto"; 'Cashback' → guaranteed "Flat".
   const cashbackKind = a.cashback_type === 'Rewards' ? 'Rewards' : 'Cashback';
@@ -281,7 +303,7 @@ export function mapOfferStore(res: any): OfferStoreDetail | null {
   // NOT treated as tiered on its own) — matching the listing tile's rule so the
   // two screens always agree.
   const isTiered = secondaryRows.length > 0;
-  const cashbackPrefix = isTiered ? 'Upto' : 'Flat';
+  const cashbackPrefix = isTiered ? 'Up to' : 'Flat';
   const cashbackSubtitle = isTiered
     ? 'on select categories — view all rates below'
     : cb?.details || stripHtml(a.short_description) || undefined;
@@ -351,16 +373,7 @@ export function mapOfferStore(res: any): OfferStoreDetail | null {
     howToSteps,
     offerDetails,
     isUpsell: !!upsellText,
-    timelineTiles: [
-      { label: 'Cashback tracks in', metric: track.metric, unit: track.unit },
-      { label: 'Cashback confirms in', metric: confirm.metric, unit: confirm.unit },
-      {
-        label: `Cashback on ${name} app orders?`,
-        metric: appTracks ? 'Yes' : 'No',
-        unit: '',
-        unitHidden: true,
-      },
-    ],
+    timelineTiles,
     rewardRates,
     termsIntro: termsBullets[0],
     termsBullets,

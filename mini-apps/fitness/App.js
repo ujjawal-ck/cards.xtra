@@ -34,6 +34,8 @@ import { queryClient } from './src/query/queryClient';
 import { AuthProvider } from './src/auth/AuthContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { SheetBackHandler } from './src/navigation/SheetBackHandler';
+import { DialogHost } from './src/organisms/DialogHost';
+import { useWelcomeBack } from './src/lib/useWelcomeBack';
 import { analytics, Events } from './src/analytics';
 import { STAGE, PLATFORM, configProblems } from './src/config/env';
 import { setHttpObserver } from './src/api/http/client';
@@ -97,6 +99,8 @@ export default function App() {
   // Navigation ref drives automatic screen_view tracking — one hook covers
   // every screen in the app, no per-screen wiring needed.
   const navRef = useNavigationContainerRef();
+  // "Shopped on {store}?" when the user returns after a Shop & Earn (P1-05).
+  useWelcomeBack();
   const currentRouteName = React.useRef(undefined);
 
   const handleReady = React.useCallback(() => {
@@ -148,6 +152,8 @@ export default function App() {
                 <SheetBackHandler />
               </NavigationContainer>
               <OfflineBanner />
+              {/* The in-app Dialog (replaces native alerts, spec §2.1). */}
+              <DialogHost />
             </BottomSheetModalProvider>
           </SafeAreaProvider>
         </AuthProvider>

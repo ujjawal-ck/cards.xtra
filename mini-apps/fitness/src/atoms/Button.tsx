@@ -175,7 +175,7 @@ function getPalette(variant: ButtonVariant, tone: ButtonTone): Palette {
             // button/primary-subtle-text #e55a0e (= saffron 600, the
             // action.primary.hover value).
             border: colors.action.primary.border,
-            label: colors.action.primary.hover,
+            label: colors.action.tertiary.text, // Saffron 700 (F9): Saffron 600 text fails AA
           }
         : {
             bg: colors.surface.default,

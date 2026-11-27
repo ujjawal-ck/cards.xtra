@@ -59,7 +59,7 @@ export interface StoreTermsCard {
   icon: IconName;
 }
 
-const DEFAULT_TITLE = 'Important Terms & Conditions';
+const DEFAULT_TITLE = 'Important terms & conditions';
 
 // No sample terms: a store without terms shows none (the section hides).
 const DEFAULT_CARDS: StoreTermsCard[] = [];
@@ -89,7 +89,7 @@ function ViewAllRow({ onViewAll }: { onViewAll?: () => void }) {
         style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}
       >
         <Text variant="body12Medium" color={colors.text.link}>
-          View All T&C
+          View all T&C
         </Text>
         <ForwardArrowGlyph size={iconSize[12]} color={colors.text.link} />
       </Pressable>

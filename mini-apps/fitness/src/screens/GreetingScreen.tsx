@@ -43,6 +43,7 @@ import { colors, spacing } from '../tokens';
 import { gradients } from '../theme/gradients';
 import { logos } from '../assets/logos';
 import type { RootStackParamList } from '../navigation/types';
+import { loadResumeTarget } from '../lib/clickOutStore';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Greeting'>;
 type GreetingRoute = RouteProp<RootStackParamList, 'Greeting'>;
@@ -80,8 +81,18 @@ export function GreetingScreen() {
 
   const navigatedRef = useRef(false);
 
+  // A new user who signed up from Shop & Earn goes back to that store, where
+  // the "Continue to {store}" dialog picks up (P0-06); everyone else, Home.
   const goToApp = () => {
-    navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+    loadResumeTarget()
+      .catch(() => null)
+      .then((resume) => {
+        navigation.reset(
+          resume
+            ? { index: 1, routes: [{ name: 'MainTabs' }, { name: 'Store', params: { slug: resume.slug } }] }
+            : { index: 0, routes: [{ name: 'MainTabs' }] },
+        );
+      });
   };
 
   const exit = () => {

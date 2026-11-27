@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text, Button } from '../atoms';
 import { BottomSheetHeader } from './BottomSheetHeader';
-import { colors, spacing, radius } from '../tokens';
+import { colors, spacing, radius, opacity } from '../tokens';
 
 export type EarnLoginKind = 'card' | 'store';
 
@@ -36,7 +36,7 @@ const COPY: Record<EarnLoginKind, { body: string; continue: string }> = {
     continue: 'Apply without cashback',
   },
   store: {
-    body: 'Cashback on this purchase is credited to your CashKaro account. You can still shop without logging in, but you won’t earn it.',
+    body: 'Cashback on this purchase goes to your CashKaro account. You can still shop without logging in, but you won’t earn it.',
     continue: 'Shop without cashback',
   },
 };
@@ -49,7 +49,7 @@ export const EarnLoginSheet = forwardRef<BottomSheetModalRef, EarnLoginSheetProp
 
     const renderBackdrop = useCallback(
       (props: BottomSheetBackdropProps) => (
-        <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={0.72} />
+        <BottomSheetBackdrop {...props} disappearsOnIndex={-1} appearsOnIndex={0} opacity={opacity[60]} />
       ),
       []
     );
@@ -83,7 +83,7 @@ export const EarnLoginSheet = forwardRef<BottomSheetModalRef, EarnLoginSheetProp
             <Text variant="heading20SemiBold" color={colors.text.primary} align="center">
               Log in to earn cashback
             </Text>
-            <Text variant="body16Regular" color={colors.text.secondary} align="center">
+            <Text variant="body14Regular" color={colors.text.secondary} align="center">
               {copy.body}
             </Text>
           </View>
@@ -108,8 +108,8 @@ export const EarnLoginSheet = forwardRef<BottomSheetModalRef, EarnLoginSheetProp
             />
             <Button
               label={copy.continue}
-              variant="subtle"
-              tone="second"
+              variant="outline"
+              tone="main"
               size={52}
               fullWidth
               onPress={() => {

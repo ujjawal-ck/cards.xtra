@@ -48,6 +48,13 @@ export const Events = {
   // A click-out we refused to open (no URL, or signed-in user id not loaded).
   // Params: surface, reason ('no_url' | 'no_user_id'), item_id.
   CLICKOUT_BLOCKED: 'clickout_blocked',
+  // After a guest logged in from Shop & Earn: they tapped "Continue to {store}"
+  // (P0-06). Params: item_id (store slug).
+  LOGIN_RESUME_CONTINUE: 'login_resume_continue',
+  // The "Before you shop" tips sheet was shown (P1-04). Params: item_id.
+  PRECLICK_GUIDE_VIEW: 'preclick_guide_view',
+  // Welcome-back dialog after a click-out (P1-05). Params: item_id.
+  WELCOME_BACK_VIEW: 'welcome_back_view',
   // A network call failed for good (after retries). Params: endpoint_group,
   // method, status, error_kind, error_code, attempt, duration_ms. No PII.
   API_ERROR: 'api_error',

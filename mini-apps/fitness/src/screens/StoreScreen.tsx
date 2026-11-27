@@ -1,26 +1,39 @@
 /**
- * StoreScreen — one partner store's page (live CashKaro offer by slug).
+ * StoreScreen — one fitness store's cashback page (Figma o8xUCUVFEovY4X9hNxTAkc:
+ * store/muscleblaze 45:5881 + 45:4649, store/flipkart 83:6785, loading
+ * 69:3542, unavailable 69:3606, offline 81:6940, Shop & Earn unavailable
+ * 81:6971, sheets 45:9039 … 69:4413; spec §3.3).
  *
- * Every floor is an existing organism fed by the store's API data. There is
- * no sample fallback: no slug or a failed load shows an honest error state.
- * "Shop & Earn" goes through useClickOut so the click is attributed.
+ * Floors, top → bottom: hero (rate headline over the supplements art) ·
+ * About · Cashback details · Offer · Important details (only the tiles the
+ * API has values for, P1-03) · Important terms · FAQ · Similar stores ·
+ * sticky "Shop & Earn {rate}".
+ *
+ * Rules:
+ *   - Store name is always the clean name (P0-03). For a store with
+ *     category rates (Flipkart) the page says which rate covers protein and
+ *     supplements (P0-02).
+ *   - Errors: offline → "You're offline"; HTTP 4xx → "This store isn't
+ *     available right now" with Browse stores; anything else → the offline
+ *     copy with Try again (P2-08). Loading shows shimmer floors and a disabled
+ *     CTA. Never sample content.
+ *   - No cashback link → the CTA is disabled and says why (P1-02).
+ *   - Shop & Earn goes through useClickOut (login, tips, transition, resume).
  */
-import React, { useCallback, useRef, useState } from 'react';
-import { View, ScrollView, ActivityIndicator, Share } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { View, ScrollView, Share, Image, Pressable } from 'react-native';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 
-import { Text, Divider } from '../atoms';
+import { Text, Divider, SkeletonBlock } from '../atoms';
 import {
-  PromoBanner,
   MastheadHeader,
   FooterButtons,
   StoreAboutBrand,
-  StoreBenefitDetails,
   StoreCashbackDetails,
   StoreOfferDetails,
   StoreCashbackTimelines,
@@ -28,79 +41,148 @@ import {
   StoreFaq,
   BottomSheet,
   ScreenState,
+  Header,
 } from '../organisms';
 import type { BottomSheetTemplate, BottomSheetBodyProps } from '../organisms';
 import { images } from '../assets/images';
-import { colors, spacing } from '../tokens';
+import { catalogImages } from '../assets/images/catalog';
+import { colors, spacing, radius, borderWidth, layout } from '../tokens';
 import { useOfferStore } from '../query/useOffers';
+import { useFitnessStores } from '../query/useFitnessStores';
+import { storeEntry, storeDisplayName } from '../data/fitnessStores';
+import type { FitnessStore } from '../api/fitnessStoresMapper';
 import type { TimelineTile } from '../api/offersMapper';
-import { useClickOut } from '../lib/useClickOut';
+import { ApiError } from '../api/http/errors';
+import { useClickOut, type ClickOutTarget } from '../lib/useClickOut';
+import { useIsOffline } from '../lib/network';
 import { analytics, Events } from '../analytics';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Store'>;
-type BrandRoute = RouteProp<RootStackParamList, 'Store'>;
+type StoreRoute = RouteProp<RootStackParamList, 'Store'>;
 
-// "72" + "Minutes" → "72 minutes" (lower-cased for sentence flow). A blank
-// or unparsed ("—") metric falls back to the Figma sample copy, so a store
-// missing the value still reads cleanly.
-function timelinePhrase(tile: TimelineTile | undefined, fallback: string): string {
-  if (!tile || !tile.metric || tile.metric === '—') return fallback;
-  return `${tile.metric} ${(tile.unit ?? '').toLowerCase()}`.trim();
+/** Hero band below the overlay header (Figma 296 incl. status bar). */
+const HERO_BODY_H = 200;
+const HERO_ART_W = 190;
+const SIMILAR_TILE_W = 104;
+const SIMILAR_LOGO_H = 40;
+const PLAY_LINK = 'https://play.google.com/store/apps/details?id=com.cashkaro.fitness';
+
+/** GainKaro's own Shop & Earn rules (Figma "Important terms & conditions"). */
+const GAINKARO_TERMS = [
+  'Add products to your cart only after tapping Shop & Earn in GainKaro',
+  'Complete your purchase in the same visit, without switching apps',
+  'Cashback is not paid on cancelled or returned orders',
+];
+
+function tilePhrase(tile: TimelineTile | undefined): string | null {
+  if (!tile) return null;
+  return `${tile.metric} ${tile.unit}`.trim();
+}
+
+function StoreSkeleton() {
+  return (
+    <View style={{ gap: spacing[24], paddingHorizontal: spacing[16] }}>
+      <SkeletonBlock width={spacing[96]} height={spacing[48]} radius={radius.lg} />
+      <SkeletonBlock width="90%" height={spacing[16]} />
+      <SkeletonBlock width="70%" height={spacing[40]} />
+      <SkeletonBlock width="100%" height={spacing[96]} radius={radius.lg} />
+      <SkeletonBlock width="100%" height={spacing[96]} radius={radius.lg} />
+    </View>
+  );
 }
 
 export function StoreScreen() {
   const navigation = useNavigation<Nav>();
-  const route = useRoute<BrandRoute>();
+  const route = useRoute<StoreRoute>();
   const insets = useSafeAreaInsets();
+  const offline = useIsOffline();
 
-  // Live store from the CK offers API (by slug). Floors fall back to the
-  // existing Amazon static content while loading / if no slug was passed.
   const slug = route.params?.slug ?? null;
-  const { data: store, isLoading, refetch } = useOfferStore(slug);
-  // Logged-in user id — injected into the cashback click-out so CashKaro
-  // attributes the exit click (and the store shows up in Missing Cashback).
-  // Shop & Earn click-out: login-to-earn for guests, user id on the link,
-  // CLICK_OUT logged (src/lib/useClickOut.tsx).
-  const { openClickOut, clickOutSheets } = useClickOut();
-  const brandName = store?.name ?? 'Store';
-  // First load of a real store: show a spinner rather than flashing the
-  // Amazon placeholder content until the store's data arrives.
-  const storeLoading = !!slug && isLoading && !store;
-  // Loaded but no store (failed, or opened without a slug): show an error
-  // instead of the Amazon sample content the floors fall back to.
-  const storeMissing = !storeLoading && !store;
+  const { data: store, isPending, fetchStatus, error, refetch, isRefetching } = useOfferStore(slug);
+  const { data: fitnessStores } = useFitnessStores();
+  const { openClickOut, offerResume, clickOutSheets } = useClickOut();
 
-  // Per-store timeline values — ONE source shared by the on-page tiles and
-  // the tap-through info sheets, so a sheet quotes the store's real tracking
-  // / confirmation time instead of a hardcoded 48h / 30d. Falls back to the
-  // Figma sample on the no-slug demo or when the API omits the field.
-  const timelineTiles: TimelineTile[] = store?.timelineTiles ?? [];
-  const trackPhrase = timelinePhrase(timelineTiles[0], 'a few days');
-  const confirmPhrase = timelinePhrase(timelineTiles[1], 'a few weeks');
-  const appOrdersEligible =
-    (timelineTiles[2]?.metric ?? 'Yes').toLowerCase() !== 'no';
+  const name = store?.name || storeDisplayName(slug, '') || 'Store';
+  const fitness: FitnessStore | undefined = fitnessStores?.find((s) => s.slug === slug);
 
-  // Section selection (data-driven):
-  //   • Benefits block when the store has benefit lines (Jaypore-style).
-  //   • else the Offer/How-to block when there's how-to data or coupons
-  //     (coupons hint passed from the grid's coupons_count).
-  //   • Upsell adds the bonus card + timer to the cashback block.
-  const showBenefits = (store?.benefits?.length ?? 0) > 0;
-  // Coupons are not fetched (the API's coupon include isn't mapped), so the
-  // offer block shows only when the store has real "how to get" steps. It
-  // used to render for any store with coupons, with a sample headline
-  // ("Upto 90% Off across categories"), "See +5 Offers" and code MCCK300.
-  const showOfferDetails = !showBenefits && !!store?.hasHowTo;
+  // ── State ────────────────────────────────────────────────────────────
+  const loading = !!slug && !store && isPending && fetchStatus === 'fetching';
+  const httpStatus = error instanceof ApiError ? error.status : 0;
+  const unavailable = !store && !loading && (!slug || (httpStatus >= 400 && httpStatus < 500));
+  const offlineState = !store && !loading && !unavailable;
 
-  const noop = () => undefined;
+  // ── Rates ────────────────────────────────────────────────────────────
+  const tiered = store?.cashbackPrefix === 'Up to';
+  const rate = store?.cashbackValue ?? '';
+  const strike = store?.cashbackStrikeValue ?? '';
+  const supplementLine =
+    tiered && fitness?.supplementRate != null && fitness.supplementRateCategory
+      ? `${fitness.supplementRateText} on ${fitness.supplementRateCategory}`
+      : null;
+  const headline = store ? `${tiered ? 'Up to' : 'Flat'} ${rate} cashback` : '';
+  const heroSub = !store
+    ? ''
+    : tiered
+      ? supplementLine
+        ? `${supplementLine}, which covers protein and supplements`
+        : 'Rates differ by category. See cashback rates.'
+      : strike
+        ? `Up from ${strike} on ${name}`
+        : `On all ${name} orders`;
+  const detailsSub = !store
+    ? ''
+    : tiered
+      ? supplementLine
+        ? `${supplementLine} (protein, supplements) · other categories differ`
+        : 'Rates differ by category'
+      : `on all ${name} orders${strike ? ` · up from ${strike}` : ''}`;
+  const offerLine = !store
+    ? ''
+    : tiered
+      ? supplementLine
+        ? `${supplementLine.replace(' on ', ' cashback on ')}`
+        : `Up to ${rate} cashback on ${name}`
+      : `Flat ${rate} cashback on ${name}`;
+  const rateLabel = store ? (tiered ? `up to ${rate}` : rate) : '';
+  const hasLink = !!store?.cashbackUrl;
 
-  // Share the store via the OS share sheet. Prefers the store's real
-  // cashback URL (so the recipient lands on the live offer); falls back to a
-  // plain brand message when no URL is available (no-slug demo).
+  const target: ClickOutTarget | null = store
+    ? {
+        kind: 'store',
+        url: store.cashbackUrl,
+        slug: store.slug || (slug ?? ''),
+        name,
+        logo: store.logo,
+        offerLine,
+        rateLabel,
+      }
+    : null;
+
+  // After login from Shop & Earn: offer to continue (P0-06).
+  useFocusEffect(
+    useCallback(() => {
+      if (target) void offerResume(target);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [target?.slug, offerResume]),
+  );
+
+  // ── Similar stores: same kind, highest rate first ───────────────────
+  const similar = useMemo(() => {
+    const kind = storeEntry(slug ?? '')?.kind;
+    return (fitnessStores ?? [])
+      .filter((s) => s.slug !== slug && (!kind || s.kind === kind))
+      .sort((a, b) => b.rate - a.rate)
+      .slice(0, 6);
+  }, [fitnessStores, slug]);
+
+  // ── Share (P1-14) ────────────────────────────────────────────────────
   const handleShare = useCallback(() => {
-    const message = `Shop ${brandName} through GainKaro (powered by CashKaro) and earn cashback.`;
-    Share.share({ message })
+    const what = store ? `${name} pays ${tiered ? `up to ${rate}` : rate} cashback` : `Shop ${name}`;
+    const link = `${PLAY_LINK}&utm_source=share_store&utm_campaign=${encodeURIComponent(slug ?? '')}`;
+    Share.share({
+      message: `${what} when you shop through GainKaro. Compare protein by ₹ per gram before you buy: ${link}`,
+    })
       .then((res) => {
         if (res.action === Share.sharedAction) {
           analytics.track(Events.SHARE, {
@@ -111,313 +193,342 @@ export function StoreScreen() {
         }
       })
       .catch(() => undefined);
-  }, [brandName, slug]);
+  }, [name, rate, tiered, slug, store]);
 
-  // ONE shared offer-detail sheet (the reusable BottomSheet organism).
-  // The floor hyperlinks swap its title + body template, then present it.
+  // ── Info sheets ──────────────────────────────────────────────────────
   const sheetRef = useRef<BottomSheetModal>(null);
-  const [sheetTitle, setSheetTitle] = useState('Reward Rates');
-  const [sheetTemplate, setSheetTemplate] =
-    useState<BottomSheetTemplate>('rate-list');
-  const [sheetBodyProps, setSheetBodyProps] = useState<
-    Omit<BottomSheetBodyProps, 'template'>
-  >({ rewardRates: [] });
-  // CTA label for the sticky footer — set for the info sheets ("Ok, Got It");
-  // null for the list sheets (rates / terms), which have no footer.
-  const [sheetCta, setSheetCta] = useState<string | null>(null);
-
+  const [sheetTitle, setSheetTitle] = useState('');
+  const [sheetTemplate, setSheetTemplate] = useState<BottomSheetTemplate>('icon-heading-body');
+  const [sheetBodyProps, setSheetBodyProps] = useState<Omit<BottomSheetBodyProps, 'template'>>({});
   const presentSheet = useCallback(
-    (
-      title: string,
-      template: BottomSheetTemplate,
-      bodyProps: Omit<BottomSheetBodyProps, 'template'>,
-      cta: string | null = null
-    ) => {
+    (title: string, template: BottomSheetTemplate, bodyProps: Omit<BottomSheetBodyProps, 'template'>) => {
       setSheetTitle(title);
       setSheetTemplate(template);
       setSheetBodyProps(bodyProps);
-      setSheetCta(cta);
-      // Let state apply before presenting so the body renders the new
-      // template (same pattern as FoundationCheck's sheet menu).
       requestAnimationFrame(() => sheetRef.current?.present());
     },
-    []
+    [],
   );
-
-  // "Important Details" timeline tiles → info bottom sheets (Figma
-  // 3834:44318 / 44606 / 50923). Each explains a timeline metric + an
-  // "Ok, Got It" CTA that dismisses the sheet.
   const dismissSheet = useCallback(() => sheetRef.current?.dismiss(), []);
-  const openAppOrdersInfo = useCallback(
-    () =>
-      presentSheet(
-        'Rewards on App Orders?',
-        'icon-heading-body',
-        {
-          image: images.screenstate.appOrders,
-          heading: appOrdersEligible
-            ? 'App Orders Are Eligible For Rewards'
-            : 'App Orders Are Not Eligible For Rewards',
-          body: appOrdersEligible
-            ? `Shop on ${brandName}'s app or website by clicking through CashKaro to be eligible for rewards`
-            : `Shop on ${brandName}'s website (not the app) by clicking through CashKaro to be eligible for rewards`,
-        },
-        'Ok, Got It'
-      ),
-    [presentSheet, brandName, appOrdersEligible]
-  );
-  const openTrackingInfo = useCallback(
-    () =>
-      presentSheet(
-        'Rewards Tracking Timeline',
-        'icon-heading-body',
-        {
-          image: images.screenstate.tracking,
-          heading: '',
-          body: `Your Rewards will be added in ${trackPhrase} after your ${brandName} order has been shipped`,
-        },
-        'Ok, Got It'
-      ),
-    [presentSheet, brandName, trackPhrase]
-  );
-  const openConfirmationInfo = useCallback(
-    () =>
-      presentSheet(
-        'Rewards Confirmation Timeline',
-        'icon-heading-body',
-        {
-          image: images.screenstate.confirmation,
-          heading: '',
-          body: `After the return exchange period ends ${brandName} takes up to ${confirmPhrase} to finalise their report. Once we receive them we update your rewards status`,
-        },
-        'Ok, Got It'
-      ),
-    [presentSheet, brandName, confirmPhrase]
-  );
-  // Tiles order: 0 tracks-in, 1 confirms-in, 2 app-orders.
-  const handleTimelineTilePress = useCallback(
+
+  const tiles = store?.timelineTiles ?? [];
+  const confirmTile = tiles.find((t) => t.kind === 'confirm');
+  const confirmPhrase = tilePhrase(confirmTile);
+  const appTile = tiles.find((t) => t.kind === 'appOrders');
+
+  const openTile = useCallback(
     (i: number) => {
-      if (i === 0) openTrackingInfo();
-      else if (i === 1) openConfirmationInfo();
-      else openAppOrdersInfo();
+      const tile = tiles[i];
+      if (!tile) return;
+      if (tile.kind === 'track') {
+        presentSheet('Cashback tracking timeline', 'icon-heading-body', {
+          image: images.screenstate.tracking,
+          heading: `Pending within ${tilePhrase(tile)}`,
+          body: `Your ${name} order shows as pending within ${tilePhrase(tile)}.${
+            confirmPhrase ? ` It shows as pending in Earnings until ${name} confirms it (about ${confirmPhrase}).` : ''
+          }`,
+        });
+      } else if (tile.kind === 'confirm') {
+        presentSheet('Cashback confirmation timeline', 'icon-heading-body', {
+          image: images.screenstate.confirmation,
+          heading: `Confirms in about ${tilePhrase(tile)}`,
+          body: `After the return and exchange period ends, ${name} takes up to ${tilePhrase(tile)} to finalise its report. Once we receive it, we update your cashback status. Until then it shows as pending in Earnings.`,
+        });
+      } else {
+        const eligible = tile.metric === 'Yes';
+        presentSheet('Cashback on app orders?', 'icon-heading-body', {
+          image: images.screenstate.appOrders,
+          heading: eligible ? 'App orders earn cashback' : 'App orders don’t earn cashback',
+          body: eligible
+            ? `Shop on ${name}’s app or website by clicking through GainKaro to be eligible for cashback.`
+            : `Shop on ${name}’s website (not the app) by clicking through GainKaro to be eligible for cashback. If the ${name} app opens, go back and finish your order in the browser.`,
+        });
+      }
     },
-    [openTrackingInfo, openConfirmationInfo, openAppOrdersInfo]
+    [tiles, presentSheet, name, confirmPhrase],
   );
 
-  // "View Cashback Rates" (Cashback Details floor) → rate-list sheet.
-  // Title follows the store kind — "Cashback Rates" for cashback_type
-  // 'Cashback', "Reward Rates" for 'Rewards'. Uses the store's real rates
-  // (headline + every category-wise secondary rate); falls back to the
-  // Amazon sample only on the no-slug demo (no store loaded).
-  const openRewardRates = useCallback(
+  const openRates = useCallback(
     () =>
-      presentSheet(
-        store?.cashbackKind === 'Rewards' ? 'Reward Rates' : 'Cashback Rates',
-        'rate-list',
-        {
-          rewardRates: store?.rewardRates ?? [],
-        }
-      ),
-    [presentSheet, store]
+      presentSheet('Cashback rates', 'rate-list', {
+        rewardRates: store?.rewardRates ?? [],
+      }),
+    [presentSheet, store],
   );
-
-  // "View All T&C" (Terms & Conditions floor) → terms-conditions sheet.
   const openTerms = useCallback(
     () =>
-      presentSheet('Terms & Conditions', 'terms-list', {
+      presentSheet('Terms and conditions', 'terms-list', {
         text: store?.termsIntro ?? 'Standard CashKaro cashback terms apply.',
         bullets: store?.termsBullets ?? [],
       }),
-    [presentSheet, store]
+    [presentSheet, store],
   );
-
-  // "How to get this offer?" → steps sheet from the store's real
-  // popup_steps_to_shop (offersMapper → howToSteps). List sheet styled
-  // like "View All T&C" (no footer CTA; drag / scrim to dismiss).
   const openHowToGet = useCallback(
     () =>
-      presentSheet('How To Get This Offer', 'terms-list', {
-        text: `Shop at ${brandName} through GainKaro to earn your reward:`,
+      presentSheet('How to get this offer', 'numbered-list', {
+        text: `Shop at ${name} through GainKaro to earn your cashback:`,
         bullets:
           store?.howToSteps && store.howToSteps.length > 0
             ? store.howToSteps
             : [
-                `Tap Shop & Earn in GainKaro to visit ${brandName}`,
+                `Tap Shop & Earn in GainKaro to visit ${name}`,
                 'Shop as usual — same prices & offers apply',
-                'Get your reward in your account after the order ships',
+                'Your cashback tracks after the order ships',
               ],
       }),
-    [presentSheet, store, brandName]
+    [presentSheet, store, name],
   );
-
-  // "See Offer Details" / "See +5 Offers" → offer-detail sheet from the
-  // store's benefit_card_details (offersMapper → offerDetails), falling
-  // back to its reward rates. Same list style as the rates / T&C sheets.
   const openOfferDetails = useCallback(
     () =>
-      // numbered-list (not disc bullets) so the sheet's offer lines read with
-      // the SAME numbered pills as the on-page Benefits block above it.
-      presentSheet('Offer Details', 'numbered-list', {
-        text: store
-          ? `Earn ${store.cashbackPrefix} ${store.cashbackValue} ${store.cashbackKind} on ${brandName}.`
-          : 'Earn rewarding cashback on every order.',
+      presentSheet('Offer details', 'numbered-list', {
+        text: `Earn ${offerLine.charAt(0).toLowerCase()}${offerLine.slice(1)}.`,
         bullets:
           store?.offerDetails && store.offerDetails.length > 0
             ? store.offerDetails
             : (store?.rewardRates ?? []).map((r) => `${r.rate} ${r.description}`),
       }),
-    [presentSheet, store, brandName]
+    [presentSheet, store, offerLine],
   );
+
+  // ── Error / unavailable states ───────────────────────────────────────
+  if (unavailable || offlineState) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.background.default }}>
+        <StatusBar style="dark" />
+        <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1 }}>
+          <Header leading="back" title={name} onLeadingPress={() => navigation.goBack()} />
+          {unavailable ? (
+            <ScreenState
+              title="This store isn’t available right now"
+              body="It isn’t paying cashback through GainKaro at the moment. Compare other stores that sell your product."
+              actionLabel="Browse stores"
+              onAction={() => navigation.navigate('AllStores')}
+            />
+          ) : (
+            <ScreenState
+              title="You’re offline"
+              body={
+                offline
+                  ? 'Connect to see this store’s live cashback rates.'
+                  : 'Couldn’t load this store’s live cashback rates. Check your connection and try again.'
+              }
+              actionLabel={isRefetching ? 'Trying…' : 'Try again'}
+              onAction={() => refetch()}
+            />
+          )}
+        </SafeAreaView>
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background.sunken }}>
-      {/* Dark icons — the status-bar sits on the PromoBanner's white band. */}
       <StatusBar style="dark" />
 
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          // Clear the pinned footer (single size-52 bar ≈ 80) + safe area.
-          paddingBottom: spacing[80] + spacing[24] + insets.bottom,
-        }}
+        contentContainerStyle={{ paddingBottom: layout.stickyFooterInset + insets.bottom }}
       >
-        {storeLoading ? (
-          <View
-            style={{
-              flex: 1,
-              minHeight: 480,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <ActivityIndicator color={colors.action.primary.default} />
+        {/* 1. Hero */}
+        <View
+          style={{
+            backgroundColor: colors.background.emphasis,
+            paddingTop: insets.top + spacing[48] + spacing[8],
+            minHeight: insets.top + spacing[48] + spacing[8] + HERO_BODY_H,
+            overflow: 'hidden',
+          }}
+        >
+          <Image
+            source={catalogImages.hero}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+            style={{ position: 'absolute', right: 0, bottom: 0, width: HERO_ART_W * 1.2, height: HERO_BODY_H }}
+          />
+          <View style={{ width: '55%', paddingHorizontal: spacing[16], paddingBottom: spacing[24], gap: spacing[8] }}>
+            {loading ? (
+              <>
+                <SkeletonBlock width="70%" height={spacing[32]} />
+                <SkeletonBlock width="90%" height={spacing[16]} />
+              </>
+            ) : (
+              <>
+                {strike && !tiered ? (
+                  <View
+                    style={{
+                      alignSelf: 'flex-start',
+                      paddingHorizontal: spacing[8],
+                      paddingVertical: spacing[2],
+                      borderRadius: radius.xs,
+                      backgroundColor: colors.feedback.success.subtle,
+                    }}
+                  >
+                    <Text variant="caption10SemiBold" color={colors.feedback.success.text}>
+                      Higher rate
+                    </Text>
+                  </View>
+                ) : null}
+                <Text variant="heading28Bold" color={colors.text.primary} accessibilityRole="header">
+                  {headline}
+                </Text>
+                <Text variant="body14Regular" color={colors.text.secondary}>
+                  {heroSub}
+                </Text>
+              </>
+            )}
           </View>
-        ) : storeMissing ? (
-          <ScreenState
-            title="Couldn’t load this store"
-            body="Check your connection and try again."
-            actionLabel="Try again"
-            onAction={() => refetch()}
-            style={{ paddingTop: insets.top + spacing[80] }}
-          />
-        ) : (
-        /* Full-width content column; floors fill the width and separate
-            by spacing[24]. Banner is full-bleed; every other floor keeps
-            its own 16px L/R padding. Separators are full-bleed 'section'
-            bands (8px gray), no horizontal padding. */
-        <View style={{ width: '100%', gap: spacing[24] }}>
-          {/* 1. Hero carousel (PromoBanner) — full-bleed, timed progress bars.
-              `safeTop` reserves the device status-bar / notch height as a
-              solid colour band (gradiented into the hero) so the full
-              banner sits below the notch, uncropped. Squared TOP corners
-              (radius 0 L/R) fill corner-to-corner. */}
-          <PromoBanner
-            images={
-              store?.banners && store.banners.length > 0
-                ? store.banners.map((uri) => ({ uri }))
-                : undefined
-            }
-            image={store?.bannerImage ? { uri: store.bannerImage } : undefined}
-            autoScroll
-            safeTop={insets.top}
-            safeTopColor={colors.surface.default}
-            style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}
-          />
+        </View>
 
-          {/* 2. Store / About Brand */}
-          <StoreAboutBrand
-            brandDescription
-            logo={store?.logo ? { uri: store.logo } : undefined}
-            description={
-              store?.description ??
-              `Shop on ${brandName} through GainKaro and earn cashback on your orders.`
-            }
-            onViewMore={noop}
-            style={{ width: '100%' }}
-          />
-
-          <Divider style="section" />
-
-          {/* 3. Store / Cashback Details — Off state */}
-          {/* Upsell-timer variant adds the bonus/countdown card. */}
-          <StoreCashbackDetails
-            bonusOffer={store?.isUpsell ?? false}
-            flatText={store?.cashbackPrefix ?? ''}
-            strikeText={store?.cashbackStrikeValue}
-            percentText={store?.cashbackValue ?? ''}
-            cashbackText={store?.cashbackKind ?? 'Cashback'}
-            subtitle={store?.cashbackDetails}
-            bonusValue={store?.upsellText}
-            onViewRates={openRewardRates}
-            style={{ width: '100%' }}
-          />
-
-          <Divider style="section" />
-
-          {/* 4. Benefits block (benefit-list stores like Jaypore) OR the
-              Offer/How-to block (coupon / how-to stores). A store with
-              benefit lines and no how-to shows benefits only — no
-              "Top Offers" / "How to get" section. */}
-          {showBenefits ? (
-            <StoreBenefitDetails
-              title={`${brandName} Benefits`}
-              benefits={store!.benefits}
-              howToGetThisOffer={store?.hasHowTo ?? false}
-              onSeeDetails={openOfferDetails}
-              onHowToGet={openHowToGet}
+        {loading ? (
+          <View style={{ paddingTop: spacing[24] }}>
+            <StoreSkeleton />
+          </View>
+        ) : store ? (
+          <View style={{ width: '100%', gap: spacing[24], paddingTop: spacing[24] }}>
+            {/* 2. About */}
+            <StoreAboutBrand
+              brandDescription
+              logo={store.logo ? { uri: store.logo } : undefined}
+              description={store.description}
+              onViewMore={() => undefined}
               style={{ width: '100%' }}
             />
-          ) : showOfferDetails ? (
+            <Divider style="section" />
+
+            {/* 3. Cashback details */}
+            <StoreCashbackDetails
+              bonusOffer={store.isUpsell}
+              flatText={tiered ? 'Up to' : 'Flat'}
+              strikeText={tiered ? '' : strike}
+              percentText={rate}
+              cashbackText="cashback"
+              subtitle={detailsSub}
+              bonusValue={store.upsellText}
+              onViewRates={openRates}
+              style={{ width: '100%' }}
+            />
+            <Divider style="section" />
+
+            {/* 4. Offer */}
             <StoreOfferDetails
               copyCode={false}
               howToGetThisOffer
-              title={`${brandName} Offer`}
-              offerText={`${store?.cashbackPrefix ?? ''} ${store?.cashbackValue ?? ''} ${store?.cashbackKind ?? ''}`.trim()}
+              title={`${name} offer`}
+              offerText={offerLine}
               seeDetailsLabel="See offer details"
               onSeeDetails={openOfferDetails}
               onHowToGet={openHowToGet}
               style={{ width: '100%' }}
             />
-          ) : null}
 
-          <Divider style="section" />
+            {/* 5. Important details — only tiles with real values (P1-03) */}
+            {tiles.length > 0 ? (
+              <>
+                <Divider style="section" />
+                <StoreCashbackTimelines
+                  appOrderTile={!!appTile}
+                  tiles={tiles}
+                  onTilePress={openTile}
+                  style={{ width: '100%' }}
+                />
+              </>
+            ) : null}
+            <Divider style="section" />
 
-          {/* 5. Store / Cashback Timelines — real tracking / confirmation /
-              app-order values from the store. */}
-          {timelineTiles.length > 0 ? (
-            <>
-              <StoreCashbackTimelines
-                appOrderTile={timelineTiles.length > 2}
-                tiles={timelineTiles}
-                onTilePress={handleTimelineTilePress}
-                style={{ width: '100%' }}
-              />
-              <Divider style="section" />
-            </>
-          ) : null}
+            {/* 6. Important terms */}
+            <StoreTermsConditions
+              property1="Card View"
+              cards={GAINKARO_TERMS.map((text, i) => ({
+                text,
+                icon: store.termsCards[i % Math.max(store.termsCards.length, 1)]?.icon ?? 'feat-discount-outline',
+              }))}
+              onViewAll={openTerms}
+              style={{ width: '100%' }}
+            />
 
-          {/* 6. Store / Terms & Conditions — Card View */}
-          <StoreTermsConditions
-            property1="Card View"
-            cards={store ? store.termsCards : undefined}
-            onViewAll={openTerms}
-            style={{ width: '100%' }}
-          />
+            {/* 7. FAQ (the store's own, from the API) */}
+            {store.faq && store.faq.length > 0 ? (
+              <>
+                <Divider style="section" />
+                <StoreFaq items={store.faq} style={{ width: '100%' }} />
+              </>
+            ) : null}
 
-          {/* FAQ floor — store's own API `faq[]` as single-open
-              accordions. Self-hides when the store has no FAQ. */}
-          {store?.faq && store.faq.length > 0 ? (
-            <>
-              <Divider style="section" />
-              <StoreFaq items={store.faq} style={{ width: '100%' }} />
-            </>
-          ) : null}
-        </View>
-        )}
+            {/* 8. Similar stores */}
+            {similar.length > 0 ? (
+              <>
+                <Divider style="section" />
+                <View style={{ gap: spacing[12] }}>
+                  <Text
+                    variant="body16SemiBold"
+                    color={colors.text.primary}
+                    style={{ paddingHorizontal: spacing[16] }}
+                    accessibilityRole="header"
+                  >
+                    Similar stores
+                  </Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[8] }}
+                  >
+                    {similar.map((s) => (
+                      <Pressable
+                        key={s.slug}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${s.name}, ${s.upTo ? 'up to' : 'flat'} ${s.rateText} cashback`}
+                        onPress={() => navigation.push('Store', { slug: s.slug })}
+                        style={({ pressed }) => ({
+                          width: SIMILAR_TILE_W,
+                          padding: spacing[8],
+                          gap: spacing[8],
+                          alignItems: 'center',
+                          borderRadius: radius.lg,
+                          borderWidth: borderWidth.thin,
+                          borderColor: colors.border.subtle3,
+                          backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
+                        })}
+                      >
+                        <Text
+                          variant="caption10Medium"
+                          color={s.previousRateText ? colors.feedback.success.text : colors.feedback.error.text}
+                        >
+                          {s.previousRateText ? 'Higher rate' : 'Live now'}
+                        </Text>
+                        {s.logo ? (
+                          <Image
+                            source={{ uri: s.logo }}
+                            style={{ width: '100%', height: SIMILAR_LOGO_H }}
+                            resizeMode="contain"
+                          />
+                        ) : (
+                          <Text variant="body12SemiBold" color={colors.text.primary} align="center">
+                            {s.name}
+                          </Text>
+                        )}
+                        <View
+                          style={{
+                            alignSelf: 'stretch',
+                            paddingVertical: spacing[6],
+                            borderRadius: radius.sm,
+                            backgroundColor: colors.action.accent.default,
+                          }}
+                        >
+                          <Text variant="caption10SemiBold" color={colors.action.accent.text} align="center">
+                            {s.upTo ? 'Up to' : 'Flat'} {s.rateText} cashback
+                          </Text>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                </View>
+              </>
+            ) : null}
+          </View>
+        ) : null}
       </ScrollView>
 
-      {/* Pinned Masthead (Overlay) over the hero, below the status bar */}
+      {/* Overlay header: round back + share over the hero */}
       <View style={{ position: 'absolute', top: insets.top, left: 0, right: 0 }}>
         <MastheadHeader
           iconType="solid"
@@ -428,64 +539,45 @@ export function StoreScreen() {
         />
       </View>
 
-      {/* Pinned Footer — single saffron CTA with top shadow, flush to the
-          bottom edge (FooterButtons supplies its own padding). Only with a
-          real store to shop at. */}
-      {store ? (
-      <View
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: colors.surface.default,
-        }}
-      >
+      {/* Sticky Shop & Earn */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface.default }}>
         <FooterButtons
           buttons="single"
           size={52}
           shadow="on"
           color="main"
-          primaryLabel={`Shop & Earn on ${brandName}`}
+          strip={store && !hasLink ? 'caption' : 'none'}
+          stripText="Shop & Earn isn’t available for this store right now"
+          primaryLabel={store && hasLink ? `Shop & Earn ${rateLabel}` : 'Shop & Earn'}
           primaryIcon="trailing"
           primaryIconName="chevron-right"
-          shine
+          primaryDisabled={!store || !hasLink}
           onPrimary={() => {
-            // Outbound "Shop & Earn" click — the offers conversion.
-            analytics.track(Events.OFFER_SHOP, {
-              store: brandName,
-              cashback_kind: store?.cashbackKind,
-            });
-            openClickOut({ kind: 'store', url: store?.cashbackUrl, itemId: slug ?? undefined, itemName: brandName });
+            if (!target) return;
+            analytics.track(Events.OFFER_SHOP, { store: name, cashback_kind: store?.cashbackKind });
+            void openClickOut(target);
           }}
         />
       </View>
-      ) : null}
 
-      {/* Guest "Log in to earn cashback" sheet for Shop & Earn. */}
       {clickOutSheets}
 
-      {/* Shared offer-detail sheet — opened by the floor hyperlinks above.
-          Drag-down / scrim dismiss it (gorhom). */}
       <BottomSheet
         ref={sheetRef}
         title={sheetTitle}
         showStroke
         template={sheetTemplate}
         bodyProps={sheetBodyProps}
-        footer={!!sheetCta}
-        footerProps={
-          sheetCta
-            ? {
-                buttons: 'single',
-                size: 52,
-                color: 'second',
-                primaryLabel: sheetCta,
-                onPrimary: dismissSheet,
-              }
-            : undefined
-        }
+        footer
+        footerProps={{
+          buttons: 'single',
+          size: 52,
+          color: 'main',
+          primaryLabel: 'Got it',
+          onPrimary: dismissSheet,
+        }}
       />
     </View>
   );
 }
+
