@@ -4,6 +4,7 @@
  * pulling in the navigator implementations (avoids circular deps).
  */
 import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { ProductType } from '../data/catalog/types';
 
 /**
  * Accumulating state for one Missing Cashback claim, threaded through the flow
@@ -60,7 +61,8 @@ export type RootStackParamList = {
    *  brand itself says to check a pack is authentic. */
   Brand: { brandId: string };
   /** Protein price-per-gram calculator; optionally preselects a product. */
-  ProteinCalculator: { productId?: string } | undefined;
+  /** Product search + ₹ per gram. `type` preselects a category filter. */
+  ProteinCalculator: { productId?: string; type?: ProductType } | undefined;
   /** "Check your tub" — list of brands with their own authenticity checks. */
   CheckTub: undefined;
   /** Every fitness store, optionally filtered to one kind. */

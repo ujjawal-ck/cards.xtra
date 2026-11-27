@@ -22,6 +22,8 @@ interface EarningsValues {
   cashbackValue: string;
   /** "₹0.0" — lifetime rewards (masthead stat). Not withdrawable. */
   rewardsValue: string;
+  /** Pending cashback + pending rewards (Home earnings strip). "—" when unknown. */
+  pendingTotal: string;
   /** Rewards breakup: confirmed (withdrawable), pending and paid. "—" when unknown. */
   rewardsConfirmed: string;
   rewardsPending: string;
@@ -81,6 +83,9 @@ export function mapEarnings(res: any): EarningsValues {
   const withdrawableKnown = confirmed !== null && rewardsConfirmedAmt !== null;
   const combinedNum = (confirmed ?? 0) + (rewardsConfirmedAmt ?? 0);
   const orDash = (v: number | null) => (v === null ? '—' : money(v));
+  const rewardsPendingKnown = rewardsPendingAmt ?? (rewards === null || rewards === 0 ? 0 : null);
+  const pendingTotal =
+    pending === null || rewardsPendingKnown === null ? '—' : money(pending + rewardsPendingKnown);
   // Derived total only when there's something to derive it from — a bare 0
   // made an all-empty response look like real data.
   const totalRaw = toAmount(a.total_earned);
@@ -96,6 +101,7 @@ export function mapEarnings(res: any): EarningsValues {
     totalEarnings: money(total ?? 0),
     cashbackValue: money(cashback ?? confirmed ?? 0),
     rewardsValue: money(rewards ?? 0),
+    pendingTotal,
     rewardsConfirmed: orDash(rewardsConfirmedAmt),
     rewardsPending: orDash(rewardsPendingAmt),
     rewardsPaid: orDash(rewardsPaidAmt),

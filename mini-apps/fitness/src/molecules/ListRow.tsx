@@ -527,7 +527,7 @@ function RateDescription({ rate, description }: ListRowProps) {
       >
         <Text
           variant="heading20Bold"
-          color={colors.cashback.default}
+          color={colors.cashback.text}
           align="center"
         >
           {rate}

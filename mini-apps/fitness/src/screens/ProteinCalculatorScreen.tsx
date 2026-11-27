@@ -90,7 +90,7 @@ export function ProteinCalculatorScreen() {
   const kb = useKeyboardPadding();
   const [selectedId, setSelectedId] = useState<string | undefined>(params?.productId);
   const [query, setQuery] = useState('');
-  const [type, setType] = useState<ProductType | 'all'>('all');
+  const [type, setType] = useState<ProductType | 'all'>(params?.type ?? 'all');
   const [priceText, setPriceText] = useState('');
   const { data: liveStores } = useFitnessStores();
 
@@ -277,7 +277,7 @@ export function ProteinCalculatorScreen() {
                     <Text variant="body14SemiBold" color={colors.text.primary}>
                       {s.name}
                     </Text>
-                    <Text variant="body14SemiBold" color={colors.cashback.default}>
+                    <Text variant="body14SemiBold" color={colors.cashback.text}>
                       {est !== null ? `+ about ${formatINR(est)} back` : ''}
                       <Text variant="body12Regular" color={colors.text.tertiary}>
                         {est !== null ? ` (${rateNote})` : rateNote}

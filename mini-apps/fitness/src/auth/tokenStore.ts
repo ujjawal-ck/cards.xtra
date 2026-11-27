@@ -93,6 +93,21 @@ export async function getDeviceId(): Promise<string> {
 // person has already seen onboarding on this device.
 const ONBOARDED = 'onboarding_seen';
 
+const HOW_IT_WORKS_KEY = 'gk_how_cashback_works_dismissed';
+
+/** Home "How cashback works" strip: dismissed with "Got it" (kept for good). */
+export async function markHowItWorksDismissed(): Promise<void> {
+  await SecureStore.setItemAsync(HOW_IT_WORKS_KEY, '1');
+}
+
+export async function loadHowItWorksDismissed(): Promise<boolean> {
+  try {
+    return (await SecureStore.getItemAsync(HOW_IT_WORKS_KEY)) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export async function markOnboarded(): Promise<void> {
   await SecureStore.setItemAsync(ONBOARDED, '1');
 }

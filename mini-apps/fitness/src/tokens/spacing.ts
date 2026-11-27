@@ -56,3 +56,14 @@ export const sizing = {
   ticketLogoW: 74,
   ticketLogoH: 32,
 } as const;
+
+// Layout insets (GainKaro spec §1.4)
+export const layout = {
+  /** Scroll content bottom inset on tab screens, clears the floating nav
+   *  (nav 56 + bottom offset 16 + 32). */
+  bottomNavInset: 104,
+  /** Scroll content bottom inset above a sticky footer button. */
+  stickyFooterInset: 120,
+  /** Minimum touch target; hitSlop tops smaller controls up to this. */
+  hitTarget: 48,
+} as const;

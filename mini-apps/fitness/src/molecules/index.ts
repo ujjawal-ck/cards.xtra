@@ -102,3 +102,6 @@ export { OfflineBanner } from './OfflineBanner';
 
 export { StoreTile } from './StoreTile';
 export type { StoreTileProps } from './StoreTile';
+
+export { ProductCard, PRODUCT_CARD_RAIL_W } from './ProductCard';
+export type { ProductCardProps } from './ProductCard';

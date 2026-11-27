@@ -223,7 +223,7 @@ export function CategoryTiles({
                 <Icon
                   name="check-outline"
                   size={iconSize[12]}
-                  color={colors.text.inverse}
+                  color={colors.icon.onPrimary}
                 />
               </View>
             ) : null}

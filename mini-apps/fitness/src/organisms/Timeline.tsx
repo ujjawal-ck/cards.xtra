@@ -98,7 +98,12 @@ function StatusTile({ step, isLast }: { step: TimelineStep; isLast: boolean }) {
   const tone = TONE_MAP[step.tone];
   const isSolid = step.fill === 'solid';
   const bg = isSolid ? tone.solid : tone.soft;
-  const iconColor = isSolid ? colors.icon.inverse : tone.solid;
+  // Dark icon on a Saffron (brand) fill; white on the darker tone fills.
+  const iconColor = isSolid
+    ? step.tone === 'brand'
+      ? colors.icon.onPrimary
+      : colors.icon.inverse
+    : tone.solid;
 
   return (
     <View

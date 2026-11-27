@@ -13,9 +13,12 @@
  * To re-theme the whole app, change a semantic mapping here — every
  * component updates automatically.
  *
- * GainKaro brand: the semantic layer maps the primary action and brand
- * washes to the violet scale (Cards.xtra used saffron). Pending design
- * sign-off from the founder.
+ * GainKaro brand (decision F9, 27 Nov 2026): primary = Saffron #ff6d1d.
+ * White on Saffron is 2.8:1 and fails AA, so labels and icons on Saffron
+ * fills are dark (#262626, `action.primary.text`, `icon.onPrimary`), and
+ * Saffron-coloured TEXT on light surfaces is Saffron 700 #b84507
+ * (`action.tertiary.text`, `cashback.text`). `cashback.default` is for fills
+ * only (pills, bars). Cobalt stays the accent for tile CTAs and links.
  */
 
 // ----------------------------------------------------------------------------
@@ -73,7 +76,7 @@ export const primitives = {
   transparentBlack: {
     8: 'rgba(0,0,0,0.08)', 12: 'rgba(0,0,0,0.12)', 16: 'rgba(0,0,0,0.16)',
     24: 'rgba(0,0,0,0.24)', 32: 'rgba(0,0,0,0.32)', 40: 'rgba(0,0,0,0.40)',
-    50: 'rgba(0,0,0,0.50)', 80: 'rgba(0,0,0,0.80)',
+    50: 'rgba(0,0,0,0.50)', 60: 'rgba(0,0,0,0.60)', 80: 'rgba(0,0,0,0.80)',
   },
   transparentWhite: {
     8: 'rgba(255,255,255,0.08)', 12: 'rgba(255,255,255,0.12)',
@@ -91,14 +94,14 @@ export const colors = {
   background: {
     default: primitives.slate[50],
     sunken: '#fcfcfd',
-    emphasis: primitives.violet[50],
+    emphasis: primitives.saffron[50],
     muted: primitives.slate[150],
     lavender: primitives.cobalt[50],
   },
   surface: {
     default: primitives.slate[50],
     default2: '#fcfcfd',
-    emphasis: primitives.violet[50],
+    emphasis: primitives.saffron[50],
     sunken: primitives.slate[150],
     sunken2: primitives.cobalt[50],
     inverse: primitives.slate[900],
@@ -137,13 +140,15 @@ export const colors = {
   },
   action: {
     primary: {
-      default: primitives.violet[500],
-      hover: primitives.violet[600],
-      pressed: primitives.violet[700],
+      default: primitives.saffron[500],
+      hover: primitives.saffron[600],
+      pressed: primitives.saffron[700],
       disabled: primitives.slate[300],
-      subtle: primitives.violet[50],
-      border: primitives.violet[100],
-      text: primitives.slate[50],
+      subtle: primitives.saffron[50],
+      // DS action/primary/border has no primitive (like background.sunken).
+      border: '#eeddd3',
+      // Dark label on Saffron (5.4:1). White fails AA (2.8:1).
+      text: primitives.slate[900],
     },
     secondary: {
       default: primitives.cobalt[50],
@@ -155,11 +160,12 @@ export const colors = {
     },
     tertiary: {
       default: primitives.slate[50],
-      hover: primitives.violet[50],
-      pressed: primitives.violet[100],
+      hover: primitives.saffron[50],
+      pressed: primitives.saffron[100],
       disabled: primitives.slate[300],
-      border: primitives.violet[400],
-      text: primitives.violet[700],
+      border: primitives.saffron[400],
+      // Saffron 700: Saffron-coloured text on light surfaces (5.4:1).
+      text: primitives.saffron[700],
     },
     accent: {
       default: primitives.cobalt[500],
@@ -204,11 +210,14 @@ export const colors = {
       border: primitives.cobalt[300], onColor: primitives.cobalt[50],
     },
   },
-  // Money back reads green in GainKaro (Cards.xtra used saffron).
   cashback: {
-    default: primitives.fern[600],
-    onColor: primitives.slate[50],
-    subtle: primitives.fern[50],
+    /** Fills only (pills, bars, progress). Never text: 2.8:1 on white. */
+    default: primitives.saffron[500],
+    /** Text on a Saffron cashback fill. */
+    onColor: primitives.slate[900],
+    subtle: primitives.saffron[50],
+    /** Every cashback amount or rate drawn as text on a light surface. */
+    text: primitives.saffron[700],
   },
   promotional: {
     rubyRed: primitives.rose[500],
@@ -222,6 +231,8 @@ export const colors = {
     features: primitives.slate[600],
     disabled: primitives.slate[500],
     inverse: primitives.slate[50],
+    /** Icons on a Saffron surface (bell, back on the Home masthead). */
+    onPrimary: primitives.slate[900],
     trending: primitives.fern[400],
     brand: primitives.cobalt[500],
     danger: primitives.ruby[500],
@@ -236,7 +247,7 @@ export const colors = {
   chip: {
     /** Border on the 'default' filter chip in its selected state.
      *  Pairs with background.emphasis (saffron[50]) as the fill. */
-    selectedBorder: primitives.violet[200],
+    selectedBorder: primitives.saffron[200],
   },
   // ---------------------------------------------------------------------------
   // Tones — semantic colour bundles used by feedback components
@@ -250,10 +261,10 @@ export const colors = {
   // ---------------------------------------------------------------------------
   tones: {
     brand: {
-      bg: primitives.violet[50],
-      bgSubtle: primitives.violet[50],
-      text: primitives.violet[700],
-      border: primitives.violet[200],
+      bg: primitives.saffron[100],
+      bgSubtle: primitives.saffron[50],
+      text: primitives.saffron[700],
+      border: primitives.saffron[200],
     },
     gray: {
       bg: primitives.slate[150],
@@ -309,6 +320,8 @@ export const colors = {
   // src/atoms/Divider). Wrap the transparentBlack primitives so the
   // component stays off the primitives layer.
   // ---------------------------------------------------------------------------
+  /** Behind every sheet and dialog: surface.dark at 60 %. */
+  scrim: primitives.transparentBlack[60],
   divider: {
     /** Label + counter foreground for the 'text-count' style — black @ 40%. */
     textCountFg: primitives.transparentBlack[40],

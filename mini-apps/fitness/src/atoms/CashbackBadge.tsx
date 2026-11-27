@@ -78,7 +78,7 @@ export function CashbackBadge({
   style,
 }: CashbackBadgeProps) {
   const config = SIZE_CONFIG[size];
-  const fg = colors.cashback.default;
+  const fg = colors.cashback.text;
   const grad = gradients.saffronFade;
   const renderPrefix = showPrefix && !!prefix;
 

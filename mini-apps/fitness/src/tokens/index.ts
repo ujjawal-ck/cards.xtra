@@ -5,7 +5,7 @@
  */
 export { primitives, colors } from './colors';
 export type { ToneName } from './colors';
-export { spacing, radius, borderWidth, iconSize, avatarSize, mediaSize, sizing } from './spacing';
+export { spacing, radius, borderWidth, iconSize, avatarSize, mediaSize, sizing, layout } from './spacing';
 export { typography, fontFamily, fontSize, letterSpacing } from './typography';
 export { gradients } from './gradients';
 export { elevation } from './elevation';

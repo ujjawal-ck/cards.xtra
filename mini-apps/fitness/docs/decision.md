@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what we decided, and why.
 
+## F10. Home is product-first, built to the Figma file (27 Nov 2026)
+The user reviewed the store-directory Home on a Pixel 7 Pro and rejected it. Home now follows Figma `o8xUCUVFEovY4X9hNxTAkc` frame home/default (39:2) and the spec `gainkaro-figma-vs-app.md` §3.1: Saffron masthead with a hero image, search, "How cashback works" for guests, earnings strip for signed-in users, Shop by category, Popular protein and Creatine from the catalogue, tools, brands. Rules kept from the PM review: no prices (₹ per gram only after the user types a price), cashback lines only from live rates at the supplement rate, never "No stores" or ₹0 while loading or offline. Category chips show only categories that have products (Pre-workout and Omega-3 are drawn but the catalogue has none yet).
+
+## F9. Saffron primary with dark labels; reverses F5 (27 Nov 2026)
+The final design is Saffron `#ff6d1d` (`colors.action.primary.default`). White on Saffron is 2.8:1 and fails WCAG AA, so labels and icons on Saffron fills use `#262626` (`action.primary.text`, `icon.onPrimary`, 5.4:1), and Saffron-coloured text on light surfaces uses Saffron 700 `#b84507` (`action.tertiary.text`, new `cashback.text`, 5.4:1). `cashback.default` is for fills only. Cobalt stays for tile CTAs and links. New tokens: `colors.scrim` (black 60 %), `gradients.heroFade`, `gradients.bottomBarFade`, `layout.bottomNavInset`.
+
 ## F8. The CashKaro key lives in a BFF, not the app (27 Nov 2026)
 Anything in an `EXPO_PUBLIC_*` value is compiled into the APK and can be read out of it. The app now calls the GainKaro BFF (`bff/`, a CashKaro-only copy of the Cards.xtra BFF) at `EXPO_PUBLIC_API_BASE_URL/ck/*`; the BFF allows only the routes the app uses and adds the x-api-key, the site token (`GET /token`) and the signup `ip_address`. The app no longer mints `/token` or calls ipify. `src/api/__tests__/noPartnerKeys.test.ts` guards it. **Needs:** the BFF deployed (Vercel) and its URL in the release build's `.env`.
 

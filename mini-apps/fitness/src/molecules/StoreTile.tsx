@@ -51,7 +51,7 @@ export function StoreTile({ store, onPress, style }: StoreTileProps) {
             {store.previousRateText}
           </Text>
         ) : null}
-        <Text variant="body12SemiBold" color={colors.cashback.default}>
+        <Text variant="body12SemiBold" color={colors.cashback.text}>
           {rateLabel}
         </Text>
       </View>

@@ -256,7 +256,7 @@ function ProfileAvatar({
             resizeMode="cover"
           />
         ) : (
-          <Text variant="heading28Bold" color={colors.text.inverse}>
+          <Text variant="heading28Bold" color={colors.action.primary.text}>
             {initial}
           </Text>
         )}

@@ -117,7 +117,7 @@ export function Badge({
   style,
 }: BadgeProps) {
   const config = SIZE_CONFIG[size];
-  const fg = colors.cashback.default;
+  const fg = colors.cashback.text;
   const br = pill ? radius.full : radius.xs;
   const isIconOnly = icon === 'only' && !!iconName;
 

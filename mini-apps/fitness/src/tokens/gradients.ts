@@ -44,6 +44,11 @@ export const gradients = {
   amberSaffron: { colors: ['#d9a100', '#8a3404'], start: { x: 0, y: 1 }, end: { x: 0, y: 0 } },
   cobaltToWhite:{ colors: ['#0741ef', '#ffffff'], start: { x: 0, y: 0 }, end: { x: 1, y: 0 } },
   saffronFade:  { colors: ['#ffe6d6', '#ffffff', '#ffffff'], locations: [0, 0.79, 0.94], start: { x: 0, y: 0 }, end: { x: 1, y: 0 } },
+  /** GainKaro: Saffron (action.primary.default) → transparent, top → bottom.
+   *  Blends hero photos into the Saffron masthead (Home, onboarding, Tools). */
+  heroFade:     { colors: ['#ff6d1d', 'rgba(255,109,29,0)'], start: { x: 0, y: 0 }, end: { x: 0, y: 1 } },
+  /** GainKaro: white fade behind the floating bottom nav (surface.default 0 % → 100 %). */
+  bottomBarFade:{ colors: ['rgba(255,255,255,0)', '#ffffff'], locations: [0, 0.6], start: { x: 0, y: 0 }, end: { x: 0, y: 1 } },
 
   /**
    * spotlight is RADIAL in Figma: #ffffff -> #ffc299@55% -> #ff6d1d.

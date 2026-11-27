@@ -323,7 +323,7 @@ function ResultRow({
         </Text>
         <Text
           variant="body14Medium"
-          color={colors.cashback.default}
+          color={colors.cashback.text}
         >
           {row.subtitle}
         </Text>

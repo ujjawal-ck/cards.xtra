@@ -126,3 +126,5 @@ export { Rating } from './Rating';
 export type { RatingProps } from './Rating';
 
 export { RemoteImage } from './RemoteImage';
+export { SkeletonBlock } from './SkeletonBlock';
+export type { SkeletonBlockProps } from './SkeletonBlock';
