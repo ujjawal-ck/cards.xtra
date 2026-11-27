@@ -78,6 +78,8 @@ export async function clearResumeTarget(): Promise<void> {
 export interface ClickOutVisit {
   slug: string;
   name: string;
+  /** Store logo URL when known. */
+  logo?: string;
   at: number;
   /** Set once the welcome-back dialog has been shown for this visit. */
   welcomed?: boolean;
@@ -88,9 +90,9 @@ export async function loadClickOutLog(): Promise<ClickOutVisit[]> {
   return Array.isArray(log) ? log.filter((v) => v && typeof v.slug === 'string') : [];
 }
 
-export async function recordClickOut(slug: string, name: string, now = Date.now()): Promise<void> {
+export async function recordClickOut(slug: string, name: string, now = Date.now(), logo?: string): Promise<void> {
   const log = await loadClickOutLog();
-  const next = [{ slug, name, at: now }, ...log.filter((v) => v.slug !== slug)].slice(0, LOG_MAX);
+  const next = [{ slug, name, logo, at: now }, ...log.filter((v) => v.slug !== slug)].slice(0, LOG_MAX);
   await writeJson(LOG_KEY, next);
 }
 

@@ -30,6 +30,12 @@ export function clearCompare(): void {
   emit();
 }
 
+/** Restore a previous list (Undo after Clear / Remove). */
+export function restoreCompare(previous: string[]): void {
+  ids = previous.slice(0, COMPARE_MAX);
+  emit();
+}
+
 export function compareIds(): string[] {
   return ids;
 }

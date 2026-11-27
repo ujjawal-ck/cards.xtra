@@ -19,10 +19,10 @@
  *   - Not shown yet: the notifications bell (no push, spec C24) and "Your
  *     stores" (no click-out log yet; the section is hidden when empty).
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, ScrollView, Pressable, Image, RefreshControl, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -38,6 +38,8 @@ import { useAuth } from '../auth/AuthContext';
 import { loadHowItWorksDismissed, markHowItWorksDismissed } from '../auth/tokenStore';
 import { useIsOffline } from '../lib/network';
 import { clockTime } from '../lib/clockTime';
+import { relativeDay } from '../lib/formatDate';
+import { loadClickOutLog, type ClickOutVisit } from '../lib/clickOutStore';
 import { topRateForBrand } from '../lib/catalogRates';
 import { PRODUCTS } from '../data/catalog/products';
 import { BRANDS } from '../data/catalog/brands';
@@ -61,6 +63,8 @@ const BRAND_TILE_W = 96;
 const BRAND_TILE_H = 52;
 const BRAND_LOGO_W = 74;
 const BRAND_LOGO_H = 32;
+/** "Your stores" tile width. */
+const YOUR_STORE_W = 140;
 /** Products shown on Home rails. */
 const RAIL_MAX = 8;
 const CREATINE_MAX = 3;
@@ -332,6 +336,87 @@ function BrandTile({ brand, logoUri, onPress }: { brand: Brand; logoUri?: string
   );
 }
 
+/** Signed-in "Your stores" rail (Figma 81:5303): recent click-outs. */
+function YourStores({
+  visits,
+  stores,
+  onOpen,
+}: {
+  visits: ClickOutVisit[];
+  stores: FitnessStore[] | undefined;
+  onOpen: (slug: string) => void;
+}) {
+  if (visits.length === 0) return null;
+  return (
+    <View style={{ gap: spacing[12] }}>
+      <SectionHeader title="Your stores" subtitle="Stores you visited through GainKaro" />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[12] }}
+      >
+        {visits.map((v) => {
+          const live = stores?.find((s) => s.slug === v.slug);
+          const logo = live?.logo ?? v.logo;
+          const rate = live
+            ? live.supplementRateCategory
+              ? `${live.supplementRateText} on ${live.supplementRateCategory}`
+              : `${live.rateText} cashback`
+            : null;
+          return (
+            <Pressable
+              key={v.slug}
+              accessibilityRole="button"
+              accessibilityLabel={`${v.name}${rate ? `, ${rate}` : ''}`}
+              onPress={() => onOpen(v.slug)}
+              style={({ pressed }) => ({
+                width: YOUR_STORE_W,
+                padding: spacing[12],
+                gap: spacing[8],
+                borderRadius: radius.lg,
+                borderWidth: borderWidth.thin,
+                borderColor: colors.border.default,
+                backgroundColor: pressed ? colors.action.tertiary.hover : colors.surface.default,
+                transform: [{ scale: pressed ? motion.pressScaleCard : 1 }],
+              })}
+            >
+              <View
+                style={{
+                  height: mediaSize[48],
+                  borderRadius: radius.sm,
+                  backgroundColor: colors.background.muted,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: spacing[8],
+                }}
+              >
+                {logo ? (
+                  <Image source={{ uri: logo }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+                ) : (
+                  <Text variant="heading20Bold" color={colors.text.secondary}>
+                    {v.name.charAt(0)}
+                  </Text>
+                )}
+              </View>
+              <Text variant="body14SemiBold" color={colors.text.primary}>
+                {v.name}
+              </Text>
+              {rate ? (
+                <Text variant="body12SemiBold" color={colors.cashback.text}>
+                  {rate}
+                </Text>
+              ) : null}
+              <Text variant="body12Regular" color={colors.text.secondary}>
+                Visited {relativeDay(v.at).replace(/^Today$/, 'today').replace(/^Yesterday$/, 'yesterday')}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 export function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
@@ -349,6 +434,13 @@ export function HomeScreen() {
   } = useFitnessStores();
 
   const [stripDismissed, setStripDismissed] = useState(true);
+  // "Your stores": this phone's recent Shop & Earn visits (newest first).
+  const [visits, setVisits] = useState<ClickOutVisit[]>([]);
+  useFocusEffect(
+    useCallback(() => {
+      loadClickOutLog().then(setVisits);
+    }, []),
+  );
   useEffect(() => {
     loadHowItWorksDismissed().then(setStripDismissed);
   }, []);
@@ -514,6 +606,9 @@ export function HomeScreen() {
         {status === 'unauthenticated' && !stripDismissed ? <HowCashbackWorks onDismiss={dismissStrip} /> : null}
         {status === 'authenticated' ? (
           <EarningsStrip onPress={() => navigation.navigate('MainTabs', { screen: 'Earnings' })} />
+        ) : null}
+        {status === 'authenticated' ? (
+          <YourStores visits={visits} stores={stores} onOpen={(slug) => navigation.navigate('Store', { slug })} />
         ) : null}
 
         {ratesMessage}

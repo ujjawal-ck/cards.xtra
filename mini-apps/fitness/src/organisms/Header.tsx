@@ -89,7 +89,7 @@ const GLYPH_STROKE = borderWidth.thick;
  * 1.5px stroke renders as a true 1.5px line at the spec's 32-px
  * display size. Tinted via the `color` prop (no baked colour).
  */
-function BackArrowGlyph({
+export function BackArrowGlyph({
   size,
   color,
 }: {

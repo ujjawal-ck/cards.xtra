@@ -7,6 +7,7 @@
  */
 import React from 'react';
 import { View, ScrollView, Pressable, Image } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -23,13 +24,13 @@ import { useFitnessStores } from '../query/useFitnessStores';
 import { topRateForBrand } from '../lib/catalogRates';
 import { priceBreakdown, formatPerGram } from '../lib/pricePerGram';
 import { useTypedPrices } from '../lib/typedPrices';
-import { useCompare, clearCompare } from '../lib/compareStore';
+import { useCompare, clearCompare, restoreCompare } from '../lib/compareStore';
+import { toast } from '../lib/toast';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 const HERO_H = 180;
-const HERO_ART_W = 170;
 
 function ToolCard({
   image,
@@ -92,7 +93,8 @@ export function ToolsScreen() {
   useScrollToTop(scrollRef);
   const compareIds = useCompare();
   const prices = useTypedPrices();
-  const { data: stores } = useFitnessStores();
+  const { data: stores, isPending: ratesPending, fetchStatus } = useFitnessStores();
+  const ratesLoading = !stores && ratesPending && fetchStatus === 'fetching';
   const compared = compareIds
     .map((id) => PRODUCTS.find((p) => p.id === id))
     .filter((p): p is (typeof PRODUCTS)[number] => !!p);
@@ -102,12 +104,19 @@ export function ToolsScreen() {
       <StatusBar style="dark" />
       <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomClearance }}>
         {/* Hero */}
-        <View style={{ backgroundColor: colors.background.emphasis, paddingTop: insets.top, height: insets.top + HERO_H, overflow: 'hidden' }}>
+        <View style={{ backgroundColor: colors.background.emphasis, paddingTop: insets.top, minHeight: insets.top + HERO_H, overflow: 'hidden' }}>
           <Image
-            source={catalogImages.creatineScoop}
+            source={catalogImages.isolate}
             resizeMode="cover"
             accessibilityIgnoresInvertColors
-            style={{ position: 'absolute', right: 0, bottom: 0, width: HERO_ART_W, height: HERO_H }}
+            style={{ position: 'absolute', top: insets.top, right: 0, bottom: 0, width: '60%' }}
+          />
+          <LinearGradient
+            colors={[colors.background.emphasis, 'rgba(255,244,235,0)']}
+            start={{ x: 0.4, y: 0 }}
+            end={{ x: 0.7, y: 0 }}
+            pointerEvents="none"
+            style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
           />
           <View style={{ padding: spacing[16], paddingTop: spacing[24], gap: spacing[6], width: '62%' }}>
             <Text variant="heading24Bold" color={colors.text.primary} accessibilityRole="header">
@@ -180,11 +189,28 @@ export function ToolsScreen() {
               <Text variant="heading18SemiBold" color={colors.text.primary} accessibilityRole="header">
                 Products you compared
               </Text>
-              <Pressable accessibilityRole="button" onPress={clearCompare} hitSlop={spacing[12]}>
-                <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
-                  Clear
-                </Text>
-              </Pressable>
+              <View style={{ flexDirection: 'row', gap: spacing[16] }}>
+                {compared.length >= 2 ? (
+                  <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Compare')} hitSlop={spacing[12]}>
+                    <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
+                      Compare
+                    </Text>
+                  </Pressable>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    const previous = [...compareIds];
+                    clearCompare();
+                    toast.show({ text: 'Compare cleared', actionLabel: 'Undo', onAction: () => restoreCompare(previous) });
+                  }}
+                  hitSlop={spacing[12]}
+                >
+                  <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
+                    Clear
+                  </Text>
+                </Pressable>
+              </View>
             </View>
             <ScrollView
               horizontal
@@ -204,6 +230,7 @@ export function ToolsScreen() {
                     product={p}
                     brandName={b?.name ?? ''}
                     topRate={topRateForBrand(b, stores)}
+                    rateLoading={ratesLoading}
                     perGramText={pg ? formatPerGram(pg) : undefined}
                     onPress={() => navigation.navigate('Product', { productId: p.id })}
                   />

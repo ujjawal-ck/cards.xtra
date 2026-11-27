@@ -40,7 +40,7 @@ export function ClickOutTransitionScreen() {
   const open = useCallback(async () => {
     if (cancelled.current) return;
     const ok = await tryOpenUrl(params.url);
-    if (ok) void recordClickOut(params.slug, params.name);
+    if (ok) void recordClickOut(params.slug, params.name, Date.now(), params.logo);
     if (navigation.canGoBack()) navigation.goBack();
     if (!ok) {
       analytics.track(Events.CLICKOUT_BLOCKED, { reason: 'open_failed', item_id: params.slug });

@@ -34,6 +34,7 @@ import { AuthProvider } from './src/auth/AuthContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { SheetBackHandler } from './src/navigation/SheetBackHandler';
 import { DialogHost } from './src/organisms/DialogHost';
+import { ToastHost } from './src/organisms/ToastHost';
 import { navigationRef } from './src/navigation/navigationRef';
 import { useWelcomeBack } from './src/lib/useWelcomeBack';
 import { analytics, Events } from './src/analytics';
@@ -153,6 +154,7 @@ export default function App() {
               </NavigationContainer>
               <OfflineBanner />
               {/* The in-app Dialog (replaces native alerts, spec §2.1). */}
+              <ToastHost />
               <DialogHost />
             </BottomSheetModalProvider>
           </SafeAreaProvider>

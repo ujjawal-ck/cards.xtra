@@ -107,8 +107,10 @@ const SLIDE_BOTTOM_FADE = 320;
 
 interface OnboardingSlide {
   id: string;
-  // Full-bleed product art for this slide (Figma 45:376 / 45:422 / 45:460).
+  // Product art for this slide (Figma 45:376 / 45:422 / 45:460).
   image: number;
+  /** Width ÷ height of the art (1 for the square renders). */
+  aspect?: number;
   // Optional uniform scale for the scene (default 1 = full-bleed). Used
   // to shrink a slide whose figure would otherwise crowd the headline;
   // the blue backdrop fills the freed margin. Scales about centre.
@@ -130,7 +132,7 @@ interface OnboardingSlide {
 // own headline; the headline crossfades to match once a slide settles.
 const SLIDES: OnboardingSlide[] = [
   { id: 'slide-1', image: catalogImages.onboarding1, headline: 'Find more protein per rupee' },
-  { id: 'slide-2', image: catalogImages.onboarding2, headline: 'Compare where to buy, earn cashback' },
+  { id: 'slide-2', image: catalogImages.onboarding2, aspect: 1.5, headline: 'Compare where to buy, earn cashback' },
   { id: 'slide-3', image: catalogImages.onboarding3, headline: 'Check your tub the brand’s own way' },
 ];
 
@@ -745,13 +747,29 @@ export function OnboardingScreen() {
           index,
         })}
         renderItem={({ item }) => (
-          <View style={{ width: PAGE_W, height: '100%', backgroundColor: colors.surface.inverse }}>
-            <Image
-              source={item.image}
-              resizeMode="cover"
-              accessibilityIgnoresInvertColors
-              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
-            />
+          <View style={{ width: PAGE_W, height: '100%', backgroundColor: colors.surface.dark }}>
+            {/* Saffron top half, dark bottom: the art sits in the middle at
+                close to its real size instead of a blurry 3x full-bleed. */}
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: colors.action.primary.default }} />
+            <View style={{ position: 'absolute', left: 0, right: 0, top: '22%', width: '100%', aspectRatio: item.aspect ?? 1 }}>
+              <Image
+                source={item.image}
+                resizeMode="cover"
+                accessibilityIgnoresInvertColors
+                style={{ width: '100%', height: '100%' }}
+              />
+              {/* Blend the art's edges into the Saffron top and dark bottom. */}
+              <LinearGradient
+                {...gradients.heroFade}
+                pointerEvents="none"
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '30%' }}
+              />
+              <LinearGradient
+                colors={['transparent', colors.surface.dark]}
+                pointerEvents="none"
+                style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '40%' }}
+              />
+            </View>
             <LinearGradient
               {...gradients.heroFade}
               pointerEvents="none"

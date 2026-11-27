@@ -39,7 +39,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Text, SkeletonBlock } from '../atoms';
 import { Tooltip } from '../molecules';
 import { Header, Masthead } from '../organisms';
-import { colors, spacing, mediaSize } from '../tokens';
+import { colors, spacing, mediaSize, radius } from '../tokens';
 import { analytics, Events } from '../analytics';
 import { useEarnings } from '../query/useEarnings';
 import type { WithdrawStackParamList } from '../navigation/types';
@@ -290,7 +290,13 @@ export function WithdrawScreen() {
               rewards) from live earnings. Self-pads 16. */}
           <Masthead variant="payment" loading={loading} amount={amountText('combined') ?? undefined} />
 
-          {sections.map((section, i) => (
+          {loading ? (
+            <View style={{ paddingHorizontal: spacing[16], gap: spacing[12] }} accessibilityState={{ busy: true }}>
+              <SkeletonBlock width={spacing[128]} height={spacing[20]} />
+              <SkeletonBlock width="100%" height={spacing[64] * 2} radius={radius.xl} />
+            </View>
+          ) : null}
+          {loading ? null : sections.map((section, i) => (
             <View key={section.label} style={{ gap: 0 }}>
               <SectionHeading
                 label={section.label}

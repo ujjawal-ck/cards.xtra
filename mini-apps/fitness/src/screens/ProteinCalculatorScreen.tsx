@@ -6,7 +6,7 @@
  * label claim", ₹ per serving, and an estimated cashback line for each store
  * that sells the brand, using CashKaro's live rate. No price is stored.
  */
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, ScrollView, Pressable, BackHandler, Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -34,11 +34,12 @@ import { buildSellerRows } from '../lib/whereToBuy';
 import { getTypedPrice, setTypedPrice } from '../lib/typedPrices';
 import { addToCompare, useCompare, COMPARE_MAX } from '../lib/compareStore';
 import { useClickOut } from '../lib/useClickOut';
-import { dialog } from '../lib/dialog';
+import { toast } from '../lib/toast';
 import { formatDate } from '../lib/formatDate';
 import Animated from 'react-native-reanimated';
 import { useKeyboardPadding } from '../lib/useKeyboardInset';
 import { analytics, Events } from '../analytics';
+import { play } from '../lib/haptics';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'ProteinCalculator'>;
@@ -142,6 +143,16 @@ export function ProteinCalculatorScreen() {
 
   const price = parseRupees(priceText);
   const result = product ? priceBreakdown(price, product) : null;
+  // The result moment (spec §2.13): one success tap and ppg_calc_use the
+  // first time a product gets a valid result.
+  const celebrated = useRef(new Set<string>());
+  useEffect(() => {
+    if (product && result && !celebrated.current.has(product.id)) {
+      celebrated.current.add(product.id);
+      play('success');
+      analytics.track(Events.PPG_CALC_USE, { item_id: product.id, surface: 'calculator' });
+    }
+  }, [product, result]);
   const brand = product ? BRANDS.find((b) => b.id === product.brandId) : undefined;
   const rows = useMemo(
     () => (brand ? buildSellerRows(brand, liveStores, Number.isFinite(price) && price > 0 ? price : null) : []),
@@ -304,14 +315,15 @@ export function ProteinCalculatorScreen() {
                 onPress={() => {
                   if (inCompare) return;
                   if (!addToCompare(product.id)) {
-                    dialog.show({
-                      type: 'single',
-                      media: 'alert',
-                      title: 'Compare holds 3 products',
-                      body: 'Remove one first.',
-                      primaryLabel: 'Got it',
-                    });
+                    toast.show({ text: 'Compare holds 3 products. Remove one first.', tone: 'warning' });
+                    return;
                   }
+                  const n = compare.length + 1;
+                  toast.show({
+                    text: 'Added to compare',
+                    tone: 'success',
+                    ...(n >= 2 ? { actionLabel: 'Compare', onAction: () => navigation.navigate('Compare') } : {}),
+                  });
                 }}
               />
               <Button label="Share" variant="outline" tone="main" size={36} onPress={shareResult} />

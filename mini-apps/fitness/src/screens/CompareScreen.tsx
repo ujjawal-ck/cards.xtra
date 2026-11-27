@@ -7,28 +7,57 @@
  * A product without a typed price shows "Add a price" instead of numbers.
  */
 import React, { useMemo } from 'react';
-import { View, ScrollView, Pressable, Share } from 'react-native';
+import { View, ScrollView, Pressable, Share, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { Text, Button } from '../atoms';
 import { Header, ScreenState } from '../organisms';
+import { InlineMessage } from '../molecules';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
-import { colors, spacing, radius, elevation, layout } from '../tokens';
+import { colors, spacing, radius, elevation, mediaSize } from '../tokens';
 import { PRODUCTS } from '../data/catalog/products';
 import { BRANDS } from '../data/catalog/brands';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { packLabel } from '../lib/catalogRates';
+import { productImage } from '../assets/images/catalog';
 import { priceBreakdown, formatPerGram } from '../lib/pricePerGram';
 import { buildSellerRows } from '../lib/whereToBuy';
 import { useTypedPrices } from '../lib/typedPrices';
-import { useCompare, removeFromCompare, COMPARE_MAX } from '../lib/compareStore';
+import { useCompare, removeFromCompare, restoreCompare, COMPARE_MAX } from '../lib/compareStore';
+import { toast } from '../lib/toast';
 import { useClickOut } from '../lib/useClickOut';
 import { formatINR } from '../lib/money';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
+
+function Badge({ text }: { text: string }) {
+  return (
+    <View style={{ paddingHorizontal: spacing[8], paddingVertical: spacing[2], borderRadius: radius.full, backgroundColor: colors.feedback.success.subtle }}>
+      <Text variant="body12SemiBold" color={colors.feedback.success.text}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+function Tile({ label, value, sub, accent }: { label: string; value: string; sub: string; accent?: boolean }) {
+  return (
+    <View style={{ flex: 1, minWidth: '30%', padding: spacing[8], gap: spacing[2], borderRadius: radius.sm, backgroundColor: colors.background.muted }}>
+      <Text variant="body12Regular" color={colors.text.secondary}>
+        {label}
+      </Text>
+      <Text variant="body16Bold" color={accent ? colors.cashback.text : colors.text.primary}>
+        {value}
+      </Text>
+      <Text variant="body12Regular" color={colors.text.secondary}>
+        {sub}
+      </Text>
+    </View>
+  );
+}
 
 function Metric({ value, label }: { value: string; label: string }) {
   return (
@@ -63,7 +92,9 @@ export function CompareScreen() {
       })
       .sort((a, b) => (a.res?.perGram ?? Infinity) - (b.res?.perGram ?? Infinity));
   }, [ids, prices, stores]);
-  const winner = items.find((i) => i.res)?.p.id;
+  const priced = items.filter((i) => i.res).length;
+  const winnerGram = items.find((i) => i.res)?.p.id;
+  const winnerScoop = [...items].filter((i) => i.res).sort((a, b) => a.res!.perServing - b.res!.perServing)[0]?.p.id;
 
   const share = () => {
     const lines = items
@@ -103,88 +134,106 @@ export function CompareScreen() {
                 key={p.id}
                 style={{ padding: spacing[16], gap: spacing[12], borderRadius: radius.xl, backgroundColor: colors.surface.default, ...elevation.light.sm }}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text variant="body12Regular" color={colors.text.secondary}>
-                    {brand.name}
-                  </Text>
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${p.name}`} onPress={() => removeFromCompare(p.id)} hitSlop={spacing[12]}>
-                    <Text variant="body12SemiBold" color={colors.action.tertiary.text}>
-                      Remove
-                    </Text>
-                  </Pressable>
-                </View>
-                <View style={{ gap: spacing[2] }}>
-                  <Text variant="body16SemiBold" color={colors.text.primary}>
-                    {p.name}
-                  </Text>
-                  <Text variant="body12Regular" color={colors.text.secondary}>
-                    {packLabel(p.packGrams)}
-                    {price ? ` · your price ${formatINR(price)}` : ''}
-                  </Text>
-                </View>
-                {winner === p.id && items.filter((i) => i.res).length > 1 ? (
+                <View style={{ flexDirection: 'row', gap: spacing[12] }}>
                   <View
                     style={{
-                      alignSelf: 'flex-start',
-                      paddingHorizontal: spacing[8],
-                      paddingVertical: spacing[2],
-                      borderRadius: radius.full,
-                      backgroundColor: colors.feedback.success.subtle,
+                      width: mediaSize[56],
+                      height: mediaSize[56],
+                      borderRadius: radius.lg,
+                      overflow: 'hidden',
+                      backgroundColor: colors.background.emphasis,
                     }}
                   >
-                    <Text variant="body12SemiBold" color={colors.feedback.success.text}>
-                      Lowest ₹ per gram
+                    <Image source={productImage(p)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                  </View>
+                  <View style={{ flex: 1, gap: spacing[2] }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Text variant="body12Regular" color={colors.text.secondary}>
+                        {brand.name}
+                      </Text>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${p.name}`}
+                        onPress={() => {
+                          const previous = [...ids];
+                          removeFromCompare(p.id);
+                          toast.show({ text: `Removed ${p.name}`, actionLabel: 'Undo', onAction: () => restoreCompare(previous) });
+                        }}
+                        hitSlop={spacing[12]}
+                      >
+                        <Text variant="body12SemiBold" color={colors.action.tertiary.text}>
+                          Remove
+                        </Text>
+                      </Pressable>
+                    </View>
+                    <Text variant="body16SemiBold" color={colors.text.primary}>
+                      {p.name}
+                    </Text>
+                    <Text variant="body12Regular" color={colors.text.secondary}>
+                      {packLabel(p.packGrams)}
+                      {price ? ` · your price ${formatINR(price)}` : ''}
                     </Text>
                   </View>
+                </View>
+
+                {(winnerGram === p.id || winnerScoop === p.id) && priced > 1 ? (
+                  <View style={{ flexDirection: 'row', gap: spacing[8], flexWrap: 'wrap' }}>
+                    {winnerGram === p.id ? <Badge text="Lowest ₹ per gram" /> : null}
+                    {winnerScoop === p.id && winnerScoop !== winnerGram ? <Badge text="Lowest ₹ per scoop" /> : null}
+                  </View>
                 ) : null}
+
                 {res ? (
-                  <View style={{ flexDirection: 'row', gap: spacing[12] }}>
-                    <Metric value={formatPerGram(res.perGram)} label="per gram" />
-                    <Metric value={formatINR(Math.round(res.perServing * 100) / 100)} label="per scoop" />
-                    <Metric value={best?.estimate ? `about ${formatINR(best.estimate)}` : '—'} label="est. cashback" />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[8] }}>
+                    <Tile label="₹ per gram" value={formatPerGram(res.perGram)} sub={`of ${p.type === 'creatine' ? 'creatine' : 'protein'}`} />
+                    <Tile label="₹ per scoop" value={formatINR(Math.round(res.perServing * 100) / 100)} sub="per label" />
+                    {best?.estimate ? (
+                      <Tile
+                        label="Est. cashback"
+                        value={`about ${formatINR(best.estimate)}`}
+                        sub={`${best.rateLabel?.split(' ')[0]} at ${best.name}`}
+                        accent
+                      />
+                    ) : null}
                   </View>
                 ) : (
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => navigation.navigate('ProteinCalculator', { productId: p.id })}
+                    hitSlop={spacing[12]}
                   >
                     <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
                       Add a price to compare
                     </Text>
                   </Pressable>
                 )}
-                {best ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[12] }}>
-                    <Text variant="body12SemiBold" color={colors.cashback.text} style={{ flex: 1 }}>
-                      {best.rateLabel} at {best.name}
-                    </Text>
-                    {best.cashbackUrl ? (
-                      <Button
-                        label="Shop & Earn"
-                        variant="solid"
-                        tone="accent"
-                        size={36}
-                        onPress={() =>
-                          void openClickOut({
-                            kind: 'store',
-                            url: best.cashbackUrl,
-                            slug: best.slug,
-                            name: best.name,
-                            logo: best.logo,
-                            offerLine: best.offerLine,
-                            rateLabel: best.rateLabel?.split(' ')[0],
-                          })
-                        }
-                      />
-                    ) : null}
-                  </View>
+
+                {best?.cashbackUrl ? (
+                  <Button
+                    label="Shop & Earn"
+                    variant="solid"
+                    tone="accent"
+                    size={36}
+                    accessibilityLabel={`Shop & Earn on ${best.name}`}
+                    onPress={() =>
+                      void openClickOut({
+                        kind: 'store',
+                        url: best.cashbackUrl,
+                        slug: best.slug,
+                        name: best.name,
+                        logo: best.logo,
+                        offerLine: best.offerLine,
+                        rateLabel: best.rateLabel?.split(' ')[0],
+                      })
+                    }
+                  />
                 ) : null}
               </View>
             ))}
-            <Text variant="body12Regular" color={colors.text.secondary}>
-              Est. cashback = your price × the highest rate a store pays on supplements for that product, rounded down to
-              ₹1. Shop & Earn opens that store.
-            </Text>
+            <InlineMessage
+              tone="info"
+              message="Est. cashback = your price × the highest rate a store pays on supplements for that product, rounded down to ₹1. Shop & Earn opens that store. Figures are per label claim."
+            />
           </ScrollView>
         )}
       </SafeAreaView>
