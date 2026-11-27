@@ -176,13 +176,13 @@ function RailItemRow({
             width: spacing[6],
             height: spacing[6],
             borderRadius: radius.full,
-            backgroundColor: active ? colors.action.accent.default : colors.text.tertiary,
+            backgroundColor: active ? colors.action.primary.default : colors.border.strong,
           }}
         />
       ) : null}
       <Text
         variant={active ? 'body14Medium' : 'body14Regular'}
-        color={active ? colors.action.accent.default : colors.text.tertiary}
+        color={active ? colors.action.tertiary.text : colors.text.secondary}
         style={{ flex: 1 }}
         numberOfLines={2}
       >
@@ -222,7 +222,7 @@ function CustomDateField({ label }: { label: string }) {
       }}
     >
       <View style={{ gap: spacing[2] }}>
-        <Text variant="body12Regular" color={colors.text.tertiary}>
+        <Text variant="body12Regular" color={colors.text.secondary}>
           {label}
         </Text>
         <Text variant="body14Medium" color={colors.text.primary}>
@@ -361,7 +361,7 @@ export function OrdersFilterMenu({
               {CHECKBOX_HELPER_TEXT}
             </Text>
             {storeOptions.length === 0 ? (
-              <Text variant="body14Regular" color={colors.text.tertiary}>
+              <Text variant="body14Regular" color={colors.text.secondary}>
                 No stores in your orders yet.
               </Text>
             ) : (

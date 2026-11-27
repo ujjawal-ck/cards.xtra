@@ -261,7 +261,7 @@ function AnimatedPlaceholder({ items }: { items: string[] }) {
 
   return (
     <Animated.View style={animStyle}>
-      <Text variant="body14Regular" color={colors.text.placeholder}>
+      <Text variant="body14Regular" color={colors.text.secondary}>
         {items[index]}
       </Text>
     </Animated.View>
@@ -353,7 +353,7 @@ export function SearchResults({
     <View style={{ gap: spacing[16] }}>
       {sections.map((section, si) => (
         <View key={si} style={{ gap: spacing[8] }}>
-          <Text variant="body14Regular" color={colors.text.tertiary}>
+          <Text variant="body14Regular" color={colors.text.secondary}>
             {section.header}
           </Text>
           {section.rows.map((row, ri) => (
@@ -459,7 +459,7 @@ export function SearchBar({
           ) : (
             <Text
               variant="body14Regular"
-              color={colors.text.placeholder}
+              color={colors.text.secondary}
             >
               {placeholder}
             </Text>
@@ -475,7 +475,7 @@ export function SearchBar({
             // the bar opened), and the input uses the app's Outfit type
             // instead of the system font.
             placeholder={placeholder}
-            placeholderTextColor={colors.text.placeholder}
+            placeholderTextColor={colors.text.secondary}
             returnKeyType="search"
             style={[
               typography.body14Regular,

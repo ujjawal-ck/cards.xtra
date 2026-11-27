@@ -165,7 +165,7 @@ function OrRow() {
           backgroundColor: colors.border.default,
         }}
       />
-      <Text variant="body12Medium" color={colors.text.tertiary}>
+      <Text variant="body12Medium" color={colors.text.secondary}>
         Or
       </Text>
       <View

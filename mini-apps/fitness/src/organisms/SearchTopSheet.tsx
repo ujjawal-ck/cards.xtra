@@ -365,7 +365,7 @@ export function SearchTopSheet({
                    Figma 1985:36934. Once the user types, the results
                    above take over and these hide. */
                 <View style={{ gap: spacing[8] }}>
-                  <Text variant="body12Medium" color={colors.text.tertiary}>
+                  <Text variant="body12Medium" color={colors.text.secondary}>
                     Popular searches
                   </Text>
                   <RecentSearchTags items={recentSearches} onPress={onRecentPress} />

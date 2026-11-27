@@ -76,7 +76,7 @@ export function GuestPrompt({
           fullWidth
           onPress={onLogin}
         />
-        <Text variant="body12Regular" color={colors.text.tertiary} align="center">
+        <Text variant="body12Regular" color={colors.text.secondary} align="center">
           New to CashKaro? The same OTP creates your account.
         </Text>
       </View>

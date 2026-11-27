@@ -120,7 +120,7 @@ function getStateStyle(state: TextAreaState): StateStyle {
       return {
         border: colors.border.default,
         borderWidth: borderWidth.thin,
-        labelColor: colors.text.tertiary,
+        labelColor: colors.text.secondary,
       };
     case 'disabled':
     case 'unfilled':
@@ -128,7 +128,7 @@ function getStateStyle(state: TextAreaState): StateStyle {
       return {
         border: colors.border.default,
         borderWidth: borderWidth.thin,
-        labelColor: colors.text.tertiary,
+        labelColor: colors.text.secondary,
       };
   }
 }
@@ -218,7 +218,7 @@ export function TextArea({
             onBlur={handleBlur}
             editable={!isDisabled}
             placeholder={effectivePlaceholder}
-            placeholderTextColor={colors.text.placeholder}
+            placeholderTextColor={colors.text.secondary}
             selectionColor={colors.border.focussed}
             style={[
               typography[TYPED_TEXT_VARIANT],

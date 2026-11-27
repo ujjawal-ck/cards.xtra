@@ -167,7 +167,7 @@ function getStateStyle(state: InputState): StateStyle {
       return {
         border: colors.border.default,
         borderWidth: borderWidth.thin,
-        labelColor: colors.text.tertiary,
+        labelColor: colors.text.secondary,
       };
     case 'disabled':
     case 'unfilled':
@@ -175,7 +175,7 @@ function getStateStyle(state: InputState): StateStyle {
       return {
         border: colors.border.default,
         borderWidth: borderWidth.thin,
-        labelColor: colors.text.tertiary,
+        labelColor: colors.text.secondary,
       };
   }
 }
@@ -286,7 +286,7 @@ export function Input({
           {leadingText ? (
             <Text
               variant={config.textVariant}
-              color={hasValue ? colors.text.primary : colors.text.placeholder}
+              color={hasValue ? colors.text.primary : colors.text.secondary}
             >
               {leadingText}
             </Text>
@@ -305,7 +305,7 @@ export function Input({
             onBlur={handleBlur}
             editable={!isDisabled}
             placeholder={effectivePlaceholder}
-            placeholderTextColor={colors.text.placeholder}
+            placeholderTextColor={colors.text.secondary}
             selectionColor={colors.border.focussed}
             style={[
               typography[config.textVariant],
