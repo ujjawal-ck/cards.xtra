@@ -33,6 +33,7 @@ import {
   NativeSyntheticEvent,
   NativeScrollEvent,
   Pressable,
+  Image,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
@@ -67,6 +68,9 @@ import {
   opacity,
 } from '../tokens';
 import { images } from '../assets/images';
+import { catalogImages } from '../assets/images/catalog';
+import { LinearGradient } from 'expo-linear-gradient';
+import { gradients } from '../tokens';
 import { logos } from '../assets/logos';
 import type { RootStackParamList } from '../navigation/types';
 import { useAuth } from '../auth/AuthContext';
@@ -77,6 +81,8 @@ import { ApiError } from '../api/client';
 import { randomPassword } from '../lib/eccentricName';
 import { isValidEmail } from '../lib/validate';
 import { normalizeIndianMobile, PHONE_INPUT_MAX_LENGTH } from '../lib/phone';
+import { describeAuthError, type AuthErrorKind, type AuthStep } from '../lib/authErrors';
+import { InlineMessage } from '../molecules';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Onboarding'>;
 
@@ -90,16 +96,19 @@ const LOGO_H = 98;
 // progress Indicator's active bar fills over this same time, and the
 // active slide loops, so any small drift just replays seamlessly.
 const AUTO_ADVANCE_MS = 5350;
-// Headline box is locked to three display36 lines (3 × 42 lineHeight)
-// so a 2-line headline (slide 2) doesn't shrink the box and shove the
-// carousel up when the crossfade swaps text. Raw value — it's derived
-// from the type token, not on the spacing scale.
-const HEADLINE_HEIGHT = 42 * 3;
+// Headline box minimum: three heading28 lines (3 × 36 lineHeight), so a
+// 2-line headline doesn't shift the layout when the crossfade swaps text.
+// minHeight (not height) so it grows at 130 % font (P1-16).
+const HEADLINE_MIN_HEIGHT = 36 * 3;
+/** Saffron blend over the top of each slide photo (Figma). */
+const SLIDE_TOP_FADE = 260;
+/** Dark fade at the bottom, behind the CTA and "Log in" link. */
+const SLIDE_BOTTOM_FADE = 320;
 
 interface OnboardingSlide {
   id: string;
-  // Glyph drawn large in the hero for this slide.
-  icon: IconName;
+  // Full-bleed product art for this slide (Figma 45:376 / 45:422 / 45:460).
+  image: number;
   // Optional uniform scale for the scene (default 1 = full-bleed). Used
   // to shrink a slide whose figure would otherwise crowd the headline;
   // the blue backdrop fills the freed margin. Scales about centre.
@@ -120,21 +129,9 @@ interface OnboardingSlide {
 // full-bleed with the headline / CTA floating on top. Each carries its
 // own headline; the headline crossfades to match once a slide settles.
 const SLIDES: OnboardingSlide[] = [
-  {
-    id: 'slide-1',
-    icon: 'feat-savings-outline',
-    headline: 'Cashback On\nYour Protein\n& Creatine',
-  },
-  {
-    id: 'slide-2',
-    icon: 'feat-discount-outline',
-    headline: 'Know Your\n₹ Per Gram\nBefore You Buy',
-  },
-  {
-    id: 'slide-3',
-    icon: 'check-circle-outline',
-    headline: 'Check Your Tub\nThe Way The\nBrand Says',
-  },
+  { id: 'slide-1', image: catalogImages.onboarding1, headline: 'Find more protein per rupee' },
+  { id: 'slide-2', image: catalogImages.onboarding2, headline: 'Compare where to buy, earn cashback' },
+  { id: 'slide-3', image: catalogImages.onboarding3, headline: 'Check your tub the brand’s own way' },
 ];
 
 // Seamless infinite loop: append a clone of slide 1 after the last real
@@ -361,6 +358,18 @@ export function OnboardingScreen() {
   const showEmailError = emailTouched && signupEmail.trim().length > 0 && !signupEmailValid;
   // Surfaced API failure (send / resend / verify), shown under the input.
   const [error, setError] = useState<string | null>(null);
+  // Plain-words error details (P1-11): title for inline messages, kind for
+  // behaviour (wrong clears the boxes; rate-limited disables inputs).
+  const [errorTitle, setErrorTitle] = useState<string | null>(null);
+  const [errorKind, setErrorKind] = useState<AuthErrorKind | null>(null);
+  const showAuthError = (e: unknown, step: AuthStep) => {
+    const copy = describeAuthError(e, step);
+    setError(copy.message);
+    setErrorTitle(copy.title ?? null);
+    setErrorKind(copy.kind);
+    if (copy.kind === 'wrong') setOtp('');
+  };
+  const rateLimited = errorKind === 'rate' && !!error;
   const OTP_LENGTH = 6;
   const RESEND_SECONDS = 30;
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
@@ -455,9 +464,7 @@ export function OnboardingScreen() {
         }
       );
     } catch (e) {
-      setError(
-        e instanceof ApiError ? e.message : 'Could not send OTP. Please try again.'
-      );
+      showAuthError(e, 'send');
       setRequesting(false);
     }
   }, [requesting, loginPhoneValid, loginPhone, stageProgress, handleSlideToOtpDone]);
@@ -481,7 +488,7 @@ export function OnboardingScreen() {
   const loginPhoneFormatted = useMemo(() => {
     const d = loginPhone.replace(/\D/g, '');
     if (d.length !== 10) return loginPhone;
-    return `${d.slice(0, 5)}-${d.slice(5)}`;
+    return `${d.slice(0, 5)} ${d.slice(5)}`;
   }, [loginPhone]);
 
   // One resend at a time: a double tap sent two SMS and the otp_guid could
@@ -502,9 +509,7 @@ export function OnboardingScreen() {
       setOtpGuid(guid);
       setSecondsLeft(RESEND_SECONDS);
     } catch (e) {
-      setError(
-        e instanceof ApiError ? e.message : 'Could not resend OTP. Please try again.'
-      );
+      showAuthError(e, 'resend');
     } finally {
       resendingRef.current = false;
     }
@@ -513,7 +518,9 @@ export function OnboardingScreen() {
   const handleVerifyOtp = useCallback(async () => {
     if (verifying) return;
     if (!otpGuid || !deviceId) {
-      setError('Something went wrong. Please request a new OTP.');
+      setError('Something went wrong. Request a new OTP.');
+      setErrorTitle('Couldn’t verify OTP');
+      setErrorKind('other');
       return;
     }
     if (isSignup && !signupDetailsValid) {
@@ -577,9 +584,7 @@ export function OnboardingScreen() {
         flow: isSignup ? 'signup' : 'login',
         reason: e instanceof ApiError ? (e.status === 0 ? 'network' : `http_${e.status}`) : 'unknown',
       });
-      setError(
-        e instanceof ApiError ? e.message : 'Could not verify OTP. Please try again.'
-      );
+      showAuthError(e, 'verify');
       setVerifying(false);
     }
   }, [verifying, otpGuid, deviceId, loginPhone, otp, isSignup, signIn, navigation, loginOnly, signupEmail, signupName, signupDetailsValid, setDisplayName]);
@@ -702,8 +707,8 @@ export function OnboardingScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface.default }}>
-      {/* Light icons over the blue onboarding / dimmed login backdrop. */}
-      <StatusBar style="light" />
+      {/* Dark icons over the Saffron top blend (white fails contrast, F9). */}
+      <StatusBar style="dark" />
       {/* Base brand backdrop — also the fallback behind the Lottie while
           it loads and at the edges `cover` may not reach on odd aspect
           ratios. */}
@@ -739,29 +744,24 @@ export function OnboardingScreen() {
           offset: PAGE_W * index,
           index,
         })}
-        renderItem={({ item, index }) => (
-          <View style={{ width: PAGE_W, height: '100%' }}>
-            <View
-              style={{
-                flex: 1,
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingTop: spacing[96],
-              }}
-            >
-              <View
-                style={{
-                  width: spacing[128] + spacing[32],
-                  height: spacing[128] + spacing[32],
-                  borderRadius: radius.full,
-                  backgroundColor: colors.background.emphasis,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Icon name={item.icon} size={iconSize[56] + iconSize[24]} color={colors.action.primary.default} />
-              </View>
-            </View>
+        renderItem={({ item }) => (
+          <View style={{ width: PAGE_W, height: '100%', backgroundColor: colors.surface.inverse }}>
+            <Image
+              source={item.image}
+              resizeMode="cover"
+              accessibilityIgnoresInvertColors
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
+            />
+            <LinearGradient
+              {...gradients.heroFade}
+              pointerEvents="none"
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, height: SLIDE_TOP_FADE }}
+            />
+            <LinearGradient
+              colors={['transparent', colors.surface.dark]}
+              pointerEvents="none"
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: SLIDE_BOTTOM_FADE }}
+            />
           </View>
         )}
       />
@@ -791,14 +791,15 @@ export function OnboardingScreen() {
             pointerEvents="none"
             style={{
               width: '100%',
-              height: HEADLINE_HEIGHT,
+              minHeight: HEADLINE_MIN_HEIGHT,
               justifyContent: 'center',
             }}
           >
             <Animated.View style={headlineStyle}>
               <Text
-                variant="display36ExtraBold"
-                color={colors.text.onColor}
+                variant="heading28Bold"
+                color={colors.text.primary}
+                accessibilityRole="header"
                 align="center"
                 style={{ width: '100%' }}
               >
@@ -829,7 +830,7 @@ export function OnboardingScreen() {
 
             <View style={{ width: '100%', alignItems: 'center', gap: spacing[12] }}>
               <Button
-                label="Get Started"
+                label="Get started"
                 variant="solid"
                 tone="main"
                 size={52}
@@ -945,7 +946,7 @@ export function OnboardingScreen() {
                     color={colors.text.primary}
                     align="center"
                   >
-                    Log in or Sign up
+                    Log in or sign up
                   </Text>
                   <Text
                     variant="body14Regular"
@@ -965,7 +966,7 @@ export function OnboardingScreen() {
                       keyboard spacer, so we don't need gorhom to track this
                       input. */}
                   <Input
-                    label="Mobile Number"
+                    label="Mobile number"
                     // number-pad: a 10-digit mobile needs no + * # keys, and it
                     // matches the OTP / Eligibility fields. (The "typing stops
                     // after one digit" focus drop was an Android-only re-measure
@@ -987,27 +988,26 @@ export function OnboardingScreen() {
                   />
                 </View>
 
+                {error && stage === 'phone' ? (
+                  <InlineMessage
+                    tone="error"
+                    title={errorTitle ?? undefined}
+                    message={error}
+                    style={{ width: '100%' }}
+                  />
+                ) : null}
+
                 <Button
                   label="Get OTP"
                   variant="solid"
-                  tone="second"
+                  tone="main"
                   size={52}
                   fullWidth
                   loading={requesting}
-                  disabled={!loginPhoneValid || requesting}
+                  disabled={!loginPhoneValid || requesting || rateLimited}
+                  accessibilityLabel={requesting ? 'Sending OTP' : 'Get OTP'}
                   onPress={goToOtp}
                 />
-
-                {error && stage === 'phone' ? (
-                  <Text
-                    variant="body12Regular"
-                    color={colors.feedback.error.text}
-                    align="center"
-                    style={{ width: '100%' }}
-                  >
-                    {error}
-                  </Text>
-                ) : null}
 
                 {/* T&C — inline Text per spec. */}
                 <Text
@@ -1020,7 +1020,7 @@ export function OnboardingScreen() {
                       is no Terms document in the app yet, so Terms is plain
                       text rather than a link that does nothing (both were
                       link-styled and inert, and said "Cashkaro's"). */}
-                  By continuing, you agree to the Terms & Conditions and{' '}
+                  By continuing, you agree to CashKaro’s terms and{' '}
                   <Text
                     variant="body12Medium"
                     color={colors.text.link}
@@ -1028,7 +1028,7 @@ export function OnboardingScreen() {
                     accessibilityRole="link"
                     suppressHighlighting
                   >
-                    Privacy Policy
+                    privacy policy
                   </Text>
                 </Text>
               </View>
@@ -1089,10 +1089,14 @@ export function OnboardingScreen() {
                   length={OTP_LENGTH}
                   value={otp}
                   onChangeText={(v) => {
+                    if (rateLimited) return;
                     setOtp(v);
-                    if (error) setError(null);
+                    if (error) {
+                      setError(null);
+                      setErrorKind(null);
+                    }
                   }}
-                  state={error && stage === 'otp' ? 'error' : undefined}
+                  state={error && stage === 'otp' && (errorKind === 'wrong' || errorKind === 'expired') ? 'error' : undefined}
                   resend={secondsLeft > 0 ? 'timer' : 'ready'}
                   seconds={secondsLeft}
                   onResend={handleResend}
@@ -1111,20 +1115,30 @@ export function OnboardingScreen() {
                 />
 
                 {error && stage === 'otp' ? (
-                  <Text
-                    variant="body12Regular"
-                    color={colors.feedback.error.text}
-                    align="center"
-                    style={{ width: '100%' }}
-                  >
-                    {error}
-                  </Text>
+                  errorKind === 'wrong' || errorKind === 'expired' ? (
+                    <Text
+                      variant="body12Regular"
+                      color={colors.feedback.error.text}
+                      align="center"
+                      style={{ width: '100%' }}
+                      accessibilityLiveRegion="polite"
+                    >
+                      {error}
+                    </Text>
+                  ) : (
+                    <InlineMessage
+                      tone="error"
+                      title={errorTitle ?? undefined}
+                      message={error}
+                      style={{ width: '100%' }}
+                    />
+                  )
                 ) : null}
 
                 {isSignup ? (
                   <View style={{ width: '100%', gap: spacing[8] }}>
                     <Text variant="body12Regular" color={colors.text.secondary}>
-                      New to CashKaro? Add your name and email to create your account.
+                      New here? Add your name and email to create your account.
                     </Text>
                     <Input
                       label="Full name"
@@ -1162,12 +1176,12 @@ export function OnboardingScreen() {
                 <Button
                   label={isSignup ? 'Verify & create account' : 'Verify OTP'}
                   variant="solid"
-                  tone="second"
+                  tone="main"
                   size={52}
                   fullWidth
                   loading={verifying}
                   disabled={
-                    otp.length !== OTP_LENGTH || verifying || (isSignup && !signupDetailsValid)
+                    otp.length !== OTP_LENGTH || verifying || rateLimited || (isSignup && !signupDetailsValid)
                   }
                   onPress={handleVerifyOtp}
                 />

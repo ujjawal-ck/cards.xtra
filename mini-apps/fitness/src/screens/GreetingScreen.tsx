@@ -20,7 +20,7 @@
  * so fontStyle:'italic' makes RN fall back to the system font at normal weight
  * (renders light). Skewing the masked layer keeps the heavy ExtraBold weight.
  */
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import Animated, {
   Easing,
@@ -38,9 +38,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Text, GradientText } from '../atoms';
+import { Text } from '../atoms';
 import { colors, spacing } from '../tokens';
-import { gradients } from '../theme/gradients';
 import { logos } from '../assets/logos';
 import type { RootStackParamList } from '../navigation/types';
 import { loadResumeTarget } from '../lib/clickOutStore';
@@ -80,6 +79,13 @@ export function GreetingScreen() {
   const out = useSharedValue(0); // exit fade + shrink
 
   const navigatedRef = useRef(false);
+  // Signed up from Shop & Earn: say where we're going (Figma 83:19369, P0-06).
+  const [resumeStore, setResumeStore] = useState<string | null>(null);
+  useEffect(() => {
+    loadResumeTarget()
+      .then((t) => setResumeStore(t?.name ?? null))
+      .catch(() => undefined);
+  }, []);
 
   // A new user who signed up from Shop & Earn goes back to that store, where
   // the "Continue to {store}" dialog picks up (P0-06); everyone else, Home.
@@ -191,9 +197,9 @@ export function GreetingScreen() {
                 Hi
               </Text>
               <Animated.View style={nameStyle}>
-                <GradientText variant="display40ExtraBold" colors={gradients.premium}>
+                <Text variant="display40ExtraBold" color={colors.action.tertiary.text}>
                   {name}
-                </GradientText>
+                </Text>
               </Animated.View>
             </Animated.View>
 
@@ -208,6 +214,13 @@ export function GreetingScreen() {
             <Animated.View style={[{ marginTop: spacing[48] }, logoStyle]}>
               <BrandLogo width={LOGO_W} height={LOGO_H} />
             </Animated.View>
+            {resumeStore ? (
+              <Animated.View style={[{ marginTop: spacing[24] }, logoStyle]}>
+                <Text variant="body14Regular" color={colors.text.secondary} align="center">
+                  Taking you back to {resumeStore}
+                </Text>
+              </Animated.View>
+            ) : null}
           </SafeAreaView>
         </Animated.View>
       </View>

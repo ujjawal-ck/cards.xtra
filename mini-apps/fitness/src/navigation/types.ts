@@ -37,11 +37,7 @@ export type RootStackParamList = {
   Onboarding: { login?: boolean } | undefined;
   Login: undefined;
   Otp: { phone?: string; otpGuid?: string } | undefined;
-  /** Post-OTP name capture for a fresh signup ("what should we call you?").
-   *  No params — the entered name is stored via AuthContext and passed forward
-   *  to Greeting. Cross-fades in from the OTP step; cross-fades to Greeting. */
-  NameInput: undefined;
-  /** Animated greeting showpiece shown once after NameInput, then dissolves
+  /** Animated greeting showpiece shown once after a fresh signup, then dissolves
    *  into MainTabs (auto-advance or tap). `name` is what the user just chose. */
   Greeting: { name: string };
   MainTabs: NavigatorScreenParams<TabParamList> | undefined;

@@ -1,8 +1,12 @@
 /**
- * SplashScreen — the GainKaro wordmark on the brand colour for a moment,
- * then Home (returning users) or Onboarding (first launch).
+ * SplashScreen — the GainKaro wordmark on Saffron (Figma 45:348) while the
+ * session restores, then Home (returning users) or Onboarding (first launch).
+ *
+ * P2-10: no fixed wait. It leaves as soon as auth has restored and the
+ * "onboarded" flag is read. Dark wordmark and status-bar icons on Saffron
+ * (white fails contrast, decision F9).
  */
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
@@ -17,8 +21,10 @@ import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Splash'>;
 
-const SPLASH_MS = 1400;
-const Logo = logos.lightBig;
+const Logo = logos.darkBig;
+/** Wordmark size (component spec). */
+const LOGO_W = 222;
+const LOGO_H = 174;
 
 export function SplashScreen() {
   const navigation = useNavigation<Nav>();
@@ -26,27 +32,18 @@ export function SplashScreen() {
   const doneRef = useRef(false);
   // Whether onboarding was already seen on this install. Login is optional,
   // so a returning guest goes straight to Home rather than onboarding again.
-  const onboardedRef = useRef(false);
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
   useEffect(() => {
     loadOnboarded()
-      .then((v) => {
-        onboardedRef.current = v;
-      })
-      .catch(() => undefined);
+      .then(setOnboarded)
+      .catch(() => setOnboarded(false));
   }, []);
 
-  const goNext = useCallback(() => {
-    if (doneRef.current) return;
-    doneRef.current = true;
-    navigation.replace(
-      status === 'authenticated' || onboardedRef.current ? 'MainTabs' : 'Onboarding',
-    );
-  }, [navigation, status]);
-
   useEffect(() => {
-    const t = setTimeout(goNext, SPLASH_MS);
-    return () => clearTimeout(t);
-  }, [goNext]);
+    if (doneRef.current || status === 'loading' || onboarded === null) return;
+    doneRef.current = true;
+    navigation.replace(status === 'authenticated' || onboarded ? 'MainTabs' : 'Onboarding');
+  }, [navigation, status, onboarded]);
 
   return (
     <View
@@ -57,9 +54,9 @@ export function SplashScreen() {
         justifyContent: 'center',
       }}
     >
-      <StatusBar style="light" />
-      <Animated.View entering={FadeIn.duration(500)}>
-        <Logo width={222} height={174} accessibilityLabel="GainKaro, powered by CashKaro" />
+      <StatusBar style="dark" />
+      <Animated.View entering={FadeIn.duration(300)}>
+        <Logo width={LOGO_W} height={LOGO_H} accessibilityLabel="GainKaro, powered by CashKaro" />
       </Animated.View>
     </View>
   );

@@ -20,6 +20,9 @@ export const catalogImages = {
   creatineTub: require('./creatine-tub-black.jpg'),
   toolCalculator: require('./tool-calculator.jpg'),
   toolCheckTub: require('./tool-check-tub.jpg'),
+  onboarding1: require('./onboarding-1.jpg'),
+  onboarding2: require('./onboarding-2.jpg'),
+  onboarding3: require('./onboarding-3.jpg'),
 } as const;
 
 /** Category circle art (Home "Shop by category"). */

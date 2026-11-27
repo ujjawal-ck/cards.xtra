@@ -34,6 +34,8 @@ import {
   getEarnings,
 } from '../api/cashkaro';
 import { configureUserSession, refreshUserToken, isExpiring } from '../api/http/tokenManager';
+import { dialog } from '../lib/dialog';
+import { navigationRef } from '../navigation/navigationRef';
 import { isApiError } from '../api/http/errors';
 import { qk } from '../query/keys';
 import { fetchProfile } from '../query/useProfile';
@@ -211,7 +213,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(next);
       },
       onExpired: () => {
-        void expireSession();
+        // The refresh token was rejected mid-session: say so (Figma 61:10102)
+        // instead of silently dropping to guest. Screens switch to guest.
+        void expireSession().then(() =>
+          dialog.show({
+            type: 'dual',
+            media: 'alert',
+            title: 'You’ve been logged out',
+            body: 'For your security we signed you out. Log in again to see your earnings and withdraw.',
+            secondaryLabel: 'Not now',
+            primaryLabel: 'Log in',
+            onPrimary: () => {
+              if (navigationRef.isReady()) navigationRef.navigate('Onboarding', { login: true });
+            },
+          }),
+        );
       },
       refresh: (refreshToken) => ckRefreshTokens(refreshToken),
     });

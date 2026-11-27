@@ -16,7 +16,6 @@ import { colors } from '../tokens';
 import type { RootStackParamList } from './types';
 import { SplashScreen } from '../screens/SplashScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
-import { NameInputScreen } from '../screens/NameInputScreen';
 import { GreetingScreen } from '../screens/GreetingScreen';
 import { WithdrawStack } from './WithdrawStack';
 import { MissingCashbackHelp } from '../screens/MissingCashbackHelp';
@@ -54,13 +53,12 @@ const NO_ENTRANCE = new Set<string>([
   'Splash',
   'FoundationCheck',
   'Onboarding',
-  // The post-OTP name/greeting handoff owns its own entrance + cross-fades.
-  'NameInput',
+  // The post-OTP greeting handoff owns its own entrance + cross-fades.
   'Greeting',
   'MainTabs',
 ]);
 
-// The post-OTP handoff (Otp → NameInput → Greeting → MainTabs) must read as
+// The post-OTP handoff (OTP → Greeting → MainTabs) must read as
 // one continuous moment: clean cross-fades, no header, no swipe-back, and a
 // warm card background so no white edge shows mid-fade (each screen also paints
 // its own full-bleed greeting gradient).
@@ -101,11 +99,6 @@ export function RootNavigator() {
         options={{ animation: 'fade' }}
       />
       <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-      <Stack.Screen
-        name="NameInput"
-        component={NameInputScreen}
-        options={HANDOFF_OPTIONS}
-      />
       <Stack.Screen
         name="Greeting"
         component={GreetingScreen}

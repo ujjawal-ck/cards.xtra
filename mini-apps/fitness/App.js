@@ -13,7 +13,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   NavigationContainer,
-  useNavigationContainerRef,
 } from '@react-navigation/native';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { QueryClientProvider, focusManager } from '@tanstack/react-query';
@@ -35,6 +34,7 @@ import { AuthProvider } from './src/auth/AuthContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
 import { SheetBackHandler } from './src/navigation/SheetBackHandler';
 import { DialogHost } from './src/organisms/DialogHost';
+import { navigationRef } from './src/navigation/navigationRef';
 import { useWelcomeBack } from './src/lib/useWelcomeBack';
 import { analytics, Events } from './src/analytics';
 import { STAGE, PLATFORM, configProblems } from './src/config/env';
@@ -98,7 +98,7 @@ export default function App() {
 
   // Navigation ref drives automatic screen_view tracking — one hook covers
   // every screen in the app, no per-screen wiring needed.
-  const navRef = useNavigationContainerRef();
+  const navRef = navigationRef;
   // "Shopped on {store}?" when the user returns after a Shop & Earn (P1-05).
   useWelcomeBack();
   const currentRouteName = React.useRef(undefined);
