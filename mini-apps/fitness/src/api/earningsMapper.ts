@@ -4,8 +4,15 @@
  * Confirmed shape (staging): `data` is an ARRAY of one `user` row; amounts are
  * decimal strings ("22991.60"). Fields used:
  *   total_earned · total_cashback_earned · total_rewards_earned ·
- *   confirmed_cashback · pending_cashback   (also: paid_cashback,
- *   payment_threshold, firstname/email — not shown here).
+ *   confirmed_cashback · pending_cashback · paid_cashback ·
+ *   confirmed_rewards · pending_rewards · paid_rewards
+ *   (also: payment_threshold, firstname/email — not shown here).
+ *
+ * Withdrawable = confirmed cashback + CONFIRMED rewards. `total_rewards_earned`
+ * is lifetime (paid + pending + confirmed) and must never count as
+ * withdrawable (PM review P0-01). When the confirmed amounts can't be read,
+ * `withdrawableKnown` is false: the screen shows "—" and Withdraw is blocked,
+ * never a guessed 0 or the lifetime total.
  */
 import { formatINR } from '../lib/money';
 interface EarningsValues {
@@ -13,16 +20,20 @@ interface EarningsValues {
   totalEarnings: string;
   /** "₹1500.0" — total cashback (masthead stat). */
   cashbackValue: string;
-  /** "₹0.0" — total rewards (masthead stat). */
+  /** "₹0.0" — lifetime rewards (masthead stat). Not withdrawable. */
   rewardsValue: string;
+  /** Rewards breakup: confirmed (withdrawable), pending and paid. "—" when unknown. */
+  rewardsConfirmed: string;
+  rewardsPending: string;
+  rewardsPaid: string;
   /** "₹1500.0" — confirmed, withdrawable. */
   confirmed: string;
   /** "₹0.0" — pending. */
   pending: string;
   /** "₹0.0" — already paid out to the user. */
   paid: string;
-  /** "₹1500.0" — confirmed cashback + rewards, the total available to
-   *  withdraw on the Request Payment screen ("Cashback + Reward"). */
+  /** Confirmed cashback + confirmed rewards, the total available to
+   *  withdraw ("Cashback + Reward"). "—" when `withdrawableKnown` is false. */
   combined: string;
   /** Numeric bucket amounts (₹, rounded) — used by the withdraw flow to
    *  thread the chosen bucket's value through navigation params (the
@@ -30,6 +41,9 @@ interface EarningsValues {
   confirmedNum: number;
   rewardsNum: number;
   combinedNum: number;
+  /** False when the confirmed cashback or confirmed rewards can't be read:
+   *  the app must not offer a withdrawal on a guessed balance. */
+  withdrawableKnown: boolean;
   /** True when the API actually returned usable numbers. */
   hasData: boolean;
 }
@@ -58,6 +72,15 @@ export function mapEarnings(res: any): EarningsValues {
   const paid = toAmount(a.paid_cashback);
   const cashback = toAmount(a.total_cashback_earned) ?? toAmount(a.total_cashback);
   const rewards = toAmount(a.total_rewards_earned) ?? toAmount(a.total_rewards);
+  const rewardsPendingAmt = toAmount(a.pending_rewards);
+  const rewardsPaidAmt = toAmount(a.paid_rewards);
+  // Confirmed rewards. Absent is only read as 0 when the account has no
+  // rewards at all (lifetime total absent or 0); otherwise it is unknown.
+  const rewardsConfirmedAmt =
+    toAmount(a.confirmed_rewards) ?? (rewards === null || rewards === 0 ? 0 : null);
+  const withdrawableKnown = confirmed !== null && rewardsConfirmedAmt !== null;
+  const combinedNum = (confirmed ?? 0) + (rewardsConfirmedAmt ?? 0);
+  const orDash = (v: number | null) => (v === null ? '—' : money(v));
   // Derived total only when there's something to derive it from — a bare 0
   // made an all-empty response look like real data.
   const totalRaw = toAmount(a.total_earned);
@@ -73,17 +96,19 @@ export function mapEarnings(res: any): EarningsValues {
     totalEarnings: money(total ?? 0),
     cashbackValue: money(cashback ?? confirmed ?? 0),
     rewardsValue: money(rewards ?? 0),
+    rewardsConfirmed: orDash(rewardsConfirmedAmt),
+    rewardsPending: orDash(rewardsPendingAmt),
+    rewardsPaid: orDash(rewardsPaidAmt),
     confirmed: money(confirmed ?? 0),
     pending: money(pending ?? 0),
     paid: money(paid ?? 0),
-    // Confirmed cashback is the withdrawable cashback; rewards has no
-    // separate confirmed/pending split in the API, so the full rewards
-    // balance is treated as withdrawable. Sum = the combined bucket.
-    combined: money((confirmed ?? 0) + (rewards ?? 0)),
+    // Withdrawable = confirmed cashback + confirmed rewards.
+    combined: withdrawableKnown ? money(combinedNum) : '—',
     // Exact amounts (no rounding): ₹99.60 must not become a withdrawable 100.
     confirmedNum: confirmed ?? 0,
-    rewardsNum: rewards ?? 0,
-    combinedNum: (confirmed ?? 0) + (rewards ?? 0),
+    rewardsNum: rewardsConfirmedAmt ?? 0,
+    combinedNum,
+    withdrawableKnown,
     hasData,
   };
 }

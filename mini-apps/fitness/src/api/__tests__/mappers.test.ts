@@ -19,8 +19,30 @@ describe('earnings', () => {
     expect(e.hasData).toBe(true);
     expect(e.confirmed).toBe('₹500');
     expect(e.totalEarnings).toBe('₹14,58,689.92');
-    // Exact, not rounded: ₹99.60 must never become a withdrawable ₹100.
-    expect(e.combinedNum).toBeCloseTo(500 + 123495.88, 2);
+    // Withdrawable = confirmed cashback ₹500 + confirmed rewards ₹500. The
+    // lifetime rewards total (₹1,23,495.88) must never count (P0-01).
+    expect(e.combinedNum).toBeCloseTo(1000, 2);
+    expect(e.combined).toBe('₹1,000');
+    expect(e.rewardsNum).toBeCloseTo(500, 2);
+    expect(e.withdrawableKnown).toBe(true);
+    expect(e.rewardsConfirmed).toBe('₹500');
+    expect(e.rewardsPending).toBe('₹9,084.87');
+    expect(e.rewardsPaid).toBe('₹1,13,911.01');
+  });
+
+  it('blocks withdraw when rewards exist but their confirmed amount is missing', () => {
+    const body = fx('doc.earnings');
+    delete body.data[0].attributes.confirmed_rewards;
+    const e = mapEarnings(body);
+    expect(e.withdrawableKnown).toBe(false);
+    expect(e.combined).toBe('—');
+    expect(e.rewardsConfirmed).toBe('—');
+  });
+
+  it('reads no rewards as ₹0 confirmed rewards, and keeps exact paise', () => {
+    const e = mapEarnings({ data: [{ attributes: { confirmed_cashback: '99.60', total_rewards_earned: '0.00' } }] });
+    expect(e.withdrawableKnown).toBe(true);
+    expect(e.combinedNum).toBe(99.6);
   });
 
   it('maps a real staging account (zero balances) without blanks', () => {
@@ -33,6 +55,7 @@ describe('earnings', () => {
     const e = mapEarnings({});
     expect(e.hasData).toBe(false);
     expect(e.confirmed).toBe('₹0');
+    expect(e.withdrawableKnown).toBe(false);
   });
 });
 

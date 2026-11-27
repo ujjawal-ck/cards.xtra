@@ -261,10 +261,9 @@ export function EarningsScreen() {
               iconName="desc-withdrawcash"
               caption="Confirmed"
               loading={loading}
-              // Withdrawable total = confirmed cashback + rewards (combined),
-              // matching what the Withdraw flow actually pays out. Showing
-              // `confirmed` (cashback only) hid a positive rewards balance and
-              // made the ₹0 block disagree with the working Withdraw button.
+              // Withdrawable total = confirmed cashback + confirmed rewards
+              // (combined), matching what the Withdraw flow pays out. "—"
+              // when the confirmed amounts can't be read.
               value={earnings?.combined ?? '₹0'}
               buttonLabel="Withdraw"
               buttonVariant="solid"
@@ -361,9 +360,9 @@ export function EarningsScreen() {
       <EarningsBreakupSheet
         ref={rewardsSheetRef}
         variant="rewards"
-        confirmed={earnings?.rewardsValue ?? '₹0'}
-        pending="₹0"
-        paid="₹0"
+        confirmed={earnings?.rewardsConfirmed ?? '—'}
+        pending={earnings?.rewardsPending ?? '—'}
+        paid={earnings?.rewardsPaid ?? '—'}
       />
 
       {/* Withdraw gate sheets (₹0 / payout settling) — from useWithdrawGate. */}

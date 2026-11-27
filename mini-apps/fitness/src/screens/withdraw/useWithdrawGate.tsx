@@ -69,10 +69,18 @@ export function useWithdrawGate({
       );
       return;
     }
-    // Withdrawable balance = confirmed cashback + rewards (combined). Rewards
-    // have no pending split and are withdrawable as gift cards, so a user
-    // with ₹0 confirmed cashback but a positive rewards balance can still
-    // withdraw.
+    // A balance we can't read (confirmed cashback or confirmed rewards
+    // missing) never opens a withdrawal (PM review P0-01).
+    if (!e.withdrawableKnown) {
+      Alert.alert(
+        'Couldn’t read your confirmed balance',
+        'Your confirmed amount isn’t available right now. Try again in a while.'
+      );
+      return;
+    }
+    // Withdrawable balance = confirmed cashback + confirmed rewards. Rewards
+    // are withdrawable as gift cards, so a user with ₹0 confirmed cashback
+    // but confirmed rewards can still withdraw.
     const balance = e.combinedNum ?? 0;
     const hasBalance = balance > 0;
     // The payout API rejects requests under the threshold (Postman: 400 code
