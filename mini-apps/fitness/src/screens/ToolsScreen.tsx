@@ -1,30 +1,49 @@
 /**
- * ToolsScreen — the Tools tab: protein price-per-gram and "Check your tub".
+ * ToolsScreen — the Tools tab (Figma tools/default 45:11984, spec §3.5).
+ * Peach hero ("Tools" / "Buy smarter before you tap Shop & Earn." + product
+ * art) · tool cards (Protein ₹ per gram, Check your tub) · "All fitness
+ * stores" row · "Products you compared" rail (session compare list, with
+ * the price the user typed; hidden when empty) · floating nav.
  */
 import React from 'react';
-import { View, ScrollView, Pressable } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { View, ScrollView, Pressable, Image } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation, useScrollToTop } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { Text, Icon } from '../atoms';
-import type { IconName } from '../atoms';
+import { ProductCard, PRODUCT_CARD_RAIL_W } from '../molecules';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useFloatingNavClearance } from '../navigation/floatingNav';
-import { colors, spacing, radius, borderWidth } from '../tokens';
+import { colors, spacing, radius, iconSize, mediaSize, elevation } from '../tokens';
+import { catalogImages } from '../assets/images/catalog';
+import { PRODUCTS } from '../data/catalog/products';
+import { BRANDS } from '../data/catalog/brands';
+import { useFitnessStores } from '../query/useFitnessStores';
+import { topRateForBrand } from '../lib/catalogRates';
+import { priceBreakdown, formatPerGram } from '../lib/pricePerGram';
+import { useTypedPrices } from '../lib/typedPrices';
+import { useCompare, clearCompare } from '../lib/compareStore';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-function ToolRow({
-  icon,
+const HERO_H = 180;
+const HERO_ART_W = 170;
+
+function ToolCard({
+  image,
   title,
   body,
+  link,
+  background,
   onPress,
 }: {
-  icon: IconName;
+  image: number;
   title: string;
   body: string;
+  link: string;
+  background: string;
   onPress: () => void;
 }) {
   return (
@@ -34,76 +53,167 @@ function ToolRow({
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: 'row',
-        alignItems: 'center',
         gap: spacing[16],
         padding: spacing[16],
         borderRadius: radius.xl,
-        borderWidth: borderWidth.thin,
-        borderColor: colors.border.subtle3,
-        backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
+        backgroundColor: background,
+        opacity: pressed ? 0.85 : 1,
       })}
     >
-      <View
-        style={{
-          width: spacing[48],
-          height: spacing[48],
-          borderRadius: radius.full,
-          backgroundColor: colors.background.emphasis,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Icon name={icon} size={24} color={colors.action.primary.default} />
-      </View>
-      <View style={{ flex: 1, gap: spacing[4] }}>
+      <Image
+        source={image}
+        style={{ width: mediaSize[64] + spacing[24], height: mediaSize[64] + spacing[24], borderRadius: radius.lg }}
+        resizeMode="cover"
+      />
+      <View style={{ flex: 1, gap: spacing[6] }}>
         <Text variant="body16SemiBold" color={colors.text.primary}>
           {title}
         </Text>
         <Text variant="body14Regular" color={colors.text.secondary}>
           {body}
         </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing[4] }}>
+          <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
+            {link}
+          </Text>
+          <Icon name="chevron-right" size={iconSize[20]} color={colors.action.tertiary.text} />
+        </View>
       </View>
-      <Icon name="chevron-right" size={20} color={colors.text.tertiary} />
     </Pressable>
   );
 }
 
 export function ToolsScreen() {
   const navigation = useNavigation<Nav>();
+  const insets = useSafeAreaInsets();
   const bottomClearance = useFloatingNavClearance();
+  const scrollRef = React.useRef<ScrollView>(null);
+  useScrollToTop(scrollRef);
+  const compareIds = useCompare();
+  const prices = useTypedPrices();
+  const { data: stores } = useFitnessStores();
+  const compared = compareIds
+    .map((id) => PRODUCTS.find((p) => p.id === id))
+    .filter((p): p is (typeof PRODUCTS)[number] => !!p);
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background.default }}>
+    <View style={{ flex: 1, backgroundColor: colors.background.muted }}>
       <StatusBar style="dark" />
-      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: spacing[16], gap: spacing[16], paddingBottom: bottomClearance }}>
-          <View style={{ gap: spacing[4], paddingVertical: spacing[8] }}>
-            <Text variant="heading24Bold" color={colors.text.primary}>
+      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottomClearance }}>
+        {/* Hero */}
+        <View style={{ backgroundColor: colors.background.emphasis, paddingTop: insets.top, height: insets.top + HERO_H, overflow: 'hidden' }}>
+          <Image
+            source={catalogImages.creatineScoop}
+            resizeMode="cover"
+            accessibilityIgnoresInvertColors
+            style={{ position: 'absolute', right: 0, bottom: 0, width: HERO_ART_W, height: HERO_H }}
+          />
+          <View style={{ padding: spacing[16], paddingTop: spacing[24], gap: spacing[6], width: '62%' }}>
+            <Text variant="heading24Bold" color={colors.text.primary} accessibilityRole="header">
               Tools
             </Text>
             <Text variant="body14Regular" color={colors.text.secondary}>
               Buy smarter before you tap Shop & Earn.
             </Text>
           </View>
-          <ToolRow
-            icon="feat-savings-outline"
+        </View>
+
+        <View style={{ padding: spacing[16], gap: spacing[12] }}>
+          <ToolCard
+            image={catalogImages.toolCalculator}
             title="Protein ₹ per gram"
             body="Type the price you see. We work out the cost per gram of protein from the label."
+            link="Open calculator"
+            background={colors.surface.emphasis}
             onPress={() => navigation.navigate('ProteinCalculator')}
           />
-          <ToolRow
-            icon="check-circle-outline"
+          <ToolCard
+            image={catalogImages.toolCheckTub}
             title="Check your tub"
             body="How each brand tells you to check a pack is authentic."
+            link="Pick your brand"
+            background={colors.promotional.skyBg}
             onPress={() => navigation.navigate('CheckTub')}
           />
-          <ToolRow
-            icon="cart-outline"
-            title="All fitness stores"
-            body="Every store with live cashback, highest rate first."
+          <Pressable
+            accessibilityRole="button"
             onPress={() => navigation.navigate('AllStores')}
-          />
-        </ScrollView>
-      </SafeAreaView>
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing[16],
+              padding: spacing[16],
+              borderRadius: radius.xl,
+              backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
+              ...elevation.light.sm,
+            })}
+          >
+            <View
+              style={{
+                width: spacing[48],
+                height: spacing[48],
+                borderRadius: radius.full,
+                backgroundColor: colors.background.emphasis,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon name="cart-outline" size={iconSize[24]} color={colors.action.tertiary.text} />
+            </View>
+            <View style={{ flex: 1, gap: spacing[2] }}>
+              <Text variant="body16SemiBold" color={colors.text.primary}>
+                All fitness stores
+              </Text>
+              <Text variant="body14Regular" color={colors.text.secondary}>
+                Every store with live cashback, highest rate first.
+              </Text>
+            </View>
+            <Icon name="chevron-right" size={iconSize[24]} color={colors.icon.features} />
+          </Pressable>
+        </View>
+
+        {compared.length > 0 ? (
+          <View style={{ gap: spacing[12], paddingTop: spacing[8] }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing[16] }}>
+              <Text variant="heading18SemiBold" color={colors.text.primary} accessibilityRole="header">
+                Products you compared
+              </Text>
+              <Pressable accessibilityRole="button" onPress={clearCompare} hitSlop={spacing[12]}>
+                <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
+                  Clear
+                </Text>
+              </Pressable>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={PRODUCT_CARD_RAIL_W + spacing[12]}
+              decelerationRate="fast"
+              contentContainerStyle={{ paddingHorizontal: spacing[16], gap: spacing[12], alignItems: 'flex-start' }}
+            >
+              {compared.map((p) => {
+                const b = BRANDS.find((x) => x.id === p.brandId);
+                const typed = prices.get(p.id);
+                const pg = typed ? priceBreakdown(typed, p)?.perGram : undefined;
+                return (
+                  <ProductCard
+                    key={p.id}
+                    layout="rail"
+                    product={p}
+                    brandName={b?.name ?? ''}
+                    topRate={topRateForBrand(b, stores)}
+                    perGramText={pg ? formatPerGram(pg) : undefined}
+                    onPress={() => navigation.navigate('Product', { productId: p.id })}
+                  />
+                );
+              })}
+            </ScrollView>
+            <Text variant="body12Regular" color={colors.text.secondary} style={{ paddingHorizontal: spacing[16] }}>
+              ₹ per gram from the price you typed.
+            </Text>
+          </View>
+        ) : null}
+      </ScrollView>
     </View>
   );
 }

@@ -59,6 +59,8 @@ export type RootStackParamList = {
   ProductListing: { category: ProductType | 'all'; tag?: ProductTag };
   /** Search products, brands and stores (Figma 48:17137 / 48:17554). */
   Search: undefined;
+  /** Up to 3 products side by side at the prices the user typed (Figma 79:727). */
+  Compare: undefined;
   /** Product detail (Figma pdp 50:1088). */
   Product: { productId: string };
   /** "Taking you to {store}" (Figma 66:4359): shows 1.2 s, then opens `url`. */

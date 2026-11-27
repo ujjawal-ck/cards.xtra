@@ -1,184 +1,276 @@
 /**
- * BrandScreen — "Where to buy [brand]" plus "Check your tub".
- *
- * Stores: the brand's confirmed sellers (catalog) that CashKaro returns live,
- * highest rate first. A multi-brand store's headline rate may not apply to
- * every brand, so the store page (its terms) is one tap away.
- * Check: the brand's own published authenticity steps, with source.
+ * BrandScreen — one brand (Figma brand 53:1380 / 53:1536, states 70:7749 …
+ * 70:8393, spec §3.4). Product-first:
+ *   peach header (logo, name, "{n} products · sold at {m} stores", cashback
+ *   pill) · "{brand} products" (row cards) · "Where to buy {brand}" (every
+ *   seller at the supplement rate, P0-02 / P1-01; no ₹ estimates here) ·
+ *   Check your tub (the brand's own check) · footnote.
+ * Rates loading → seller list shimmers; rates failed → inline message there,
+ * products and the check still show.
  */
 import React, { useMemo } from 'react';
-import { View, ScrollView, Pressable, ActivityIndicator } from 'react-native';
+import { View, ScrollView, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Text, Button, Divider } from '../atoms';
-import { StoreTile, DiscBulletList } from '../molecules';
-import { Header, ScreenState } from '../organisms';
+import { Text, Divider, SkeletonBlock, Icon } from '../atoms';
+import { ProductCard, WhereToBuyRow, InlineMessage } from '../molecules';
+import { Header, ScreenState, CheckTubCard } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
-import { colors, spacing, radius, borderWidth } from '../tokens';
-import { useFitnessStores } from '../query/useFitnessStores';
-import { sortBySupplementRate } from '../api/fitnessStoresMapper';
-import { storeEntry } from '../data/fitnessStores';
+import { colors, spacing, radius, iconSize, elevation, layout } from '../tokens';
 import { BRANDS } from '../data/catalog/brands';
 import { PRODUCTS } from '../data/catalog/products';
-import { openUrl } from '../lib/openUrl';
+import { storeEntry } from '../data/fitnessStores';
+import { brandLogo } from '../assets/images/catalog';
+import { useFitnessStores } from '../query/useFitnessStores';
+import { topRateForBrand, upToCashbackText } from '../lib/catalogRates';
+import { buildSellerRows, type SellerRow } from '../lib/whereToBuy';
+import { useClickOut } from '../lib/useClickOut';
 import { analytics, Events } from '../analytics';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Brand'>;
 type Rt = RouteProp<RootStackParamList, 'Brand'>;
 
-const TYPE_LABEL: Record<string, string> = {
-  whey: 'Whey',
-  isolate: 'Isolate',
-  plant: 'Plant protein',
-  creatine: 'Creatine',
+/** Brand logo tile in the header (Figma 96 × 72). */
+const LOGO_TILE_W = 96;
+const LOGO_TILE_H = 72;
+
+/** Brands that are also stores: the header uses the store logo from the API. */
+const BRAND_STORE_SLUG: Record<string, string> = {
+  muscleblaze: 'muscleblaze-coupon-codes-perks',
+  muscletech: 'muscletech-coupon-perks',
+  nutrabay: 'nutrabay-coupon-codes-perks',
+  'fuel-one': 'fuel-one-coupons-perks',
+  truebasics: 'truebasics-coupons-perks',
 };
+
+function Section({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={{ backgroundColor: colors.surface.default, padding: spacing[16], gap: spacing[12] }}>{children}</View>
+  );
+}
 
 export function BrandScreen() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Rt>();
   const brand = BRANDS.find((b) => b.id === params.brandId);
-  const { data, isLoading, isError, refetch } = useFitnessStores();
+  const { data: stores, isPending, isError, fetchStatus, refetch } = useFitnessStores();
+  const { openClickOut, clickOutSheets } = useClickOut();
 
-  const stores = useMemo(() => {
-    if (!brand) return [];
-    return sortBySupplementRate((data ?? []).filter((s) => brand.soldAt.includes(s.slug)));
-  }, [data, brand]);
   const products = useMemo(() => PRODUCTS.filter((p) => p.brandId === brand?.id), [brand]);
+  const rows: SellerRow[] = useMemo(() => (brand ? buildSellerRows(brand, stores, null) : []), [brand, stores]);
 
   if (!brand) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background.default }}>
+      <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.background.default }}>
+        <StatusBar style="dark" />
         <Header leading="back" title="Brand" onLeadingPress={() => navigation.goBack()} />
-        <ScreenState title="Brand not found" body="Go back and pick another brand." />
+        <ScreenState
+          title="Brand not found"
+          body="Go back and pick another brand."
+          actionLabel="Browse stores"
+          onAction={() => navigation.navigate('AllStores')}
+        />
       </SafeAreaView>
     );
   }
 
-  const multiBrand = stores.some((s) => storeEntry(s.slug)?.multiBrand);
+  const ratesLoading = !stores && isPending && fetchStatus === 'fetching';
+  const ratesFailed = !stores && (isError || fetchStatus === 'paused');
+  const top = topRateForBrand(brand, stores);
+  const paying = rows.filter((r) => r.status !== 'no-cashback').length;
+  const multiBrand = rows.some((r) => r.status !== 'no-cashback' && storeEntry(r.slug)?.multiBrand);
+  const storeLogo = BRAND_STORE_SLUG[brand.id]
+    ? stores?.find((s) => s.slug === BRAND_STORE_SLUG[brand.id])?.logo
+    : undefined;
+  const local = brandLogo[brand.id];
+
+  const shop = (r: SellerRow) => {
+    analytics.track(Events.SELECT_CONTENT, { content_type: 'brand_store', item_id: `${brand.id}:${r.slug}` });
+    void openClickOut({
+      kind: 'store',
+      url: r.cashbackUrl,
+      slug: r.slug,
+      name: r.name,
+      logo: r.logo,
+      offerLine: r.offerLine,
+      rateLabel: r.rateLabel?.split(' ')[0],
+    });
+  };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background.default }}>
+    <View style={{ flex: 1, backgroundColor: colors.background.muted }}>
       <StatusBar style="dark" />
-      <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1 }}>
-        <Header leading="back" title={brand.name} onLeadingPress={() => navigation.goBack()} />
-        <ScrollView contentContainerStyle={{ paddingVertical: spacing[16], gap: spacing[24] }}>
-          {/* Where to buy */}
-          <View style={{ paddingHorizontal: spacing[16], gap: spacing[12] }}>
-            <Text variant="heading20SemiBold" color={colors.text.primary}>
-              Where to buy {brand.name}
-            </Text>
-            {isLoading ? (
-              <ActivityIndicator color={colors.action.primary.default} />
-            ) : isError ? (
-              <ScreenState
-                title="Couldn’t load stores"
-                body="Check your connection and try again."
-                actionLabel="Try again"
-                onAction={() => refetch()}
-              />
-            ) : stores.length === 0 ? (
-              <Text variant="body14Regular" color={colors.text.secondary}>
-                None of the stores that sell {brand.name} pay cashback through CashKaro right now.
-              </Text>
-            ) : (
-              <>
-                {stores.map((s) => (
-                  <StoreTile
-                    key={s.slug}
-                    store={s}
-                    onPress={() => {
-                      analytics.track(Events.SELECT_CONTENT, {
-                        content_type: 'brand_store',
-                        item_id: `${brand.id}:${s.slug}`,
-                      });
-                      navigation.navigate('Store', { slug: s.slug });
-                    }}
-                  />
-                ))}
-                {multiBrand ? (
-                  <Text variant="body12Regular" color={colors.text.tertiary}>
-                    Stores that sell many brands may pay a different rate on {brand.name}. Check the
-                    store’s cashback rates and terms before you shop.
-                  </Text>
-                ) : null}
-              </>
-            )}
-          </View>
-
-          <Divider style="section" />
-
-          {/* Check your tub */}
-          <View style={{ paddingHorizontal: spacing[16], gap: spacing[12] }}>
-            <Text variant="heading20SemiBold" color={colors.text.primary}>
-              Check your tub
-            </Text>
-            {brand.verifySteps.length > 0 ? (
-              <>
-                <Text variant="body14Regular" color={colors.text.secondary}>
-                  {brand.name} says to check your pack like this:
+      <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.background.emphasis }}>
+        <Header leading="back" onLeadingPress={() => navigation.goBack()} style={{ backgroundColor: colors.background.emphasis }} />
+        <ScrollView
+          style={{ backgroundColor: colors.background.muted }}
+          contentContainerStyle={{ paddingBottom: layout.bottomNavInset, gap: spacing[8] }}
+        >
+          {/* Header block */}
+          <View
+            style={{
+              backgroundColor: colors.background.emphasis,
+              paddingHorizontal: spacing[16],
+              paddingBottom: spacing[24],
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing[16],
+            }}
+          >
+            <View
+              style={{
+                width: LOGO_TILE_W,
+                height: LOGO_TILE_H,
+                borderRadius: radius.xl,
+                backgroundColor: colors.surface.default,
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: spacing[12],
+                ...elevation.light.sm,
+              }}
+            >
+              {local || storeLogo ? (
+                <Image source={local ?? { uri: storeLogo }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+              ) : (
+                <Text variant="heading24Bold" color={colors.action.tertiary.text}>
+                  {brand.name.charAt(0)}
                 </Text>
-                <DiscBulletList items={brand.verifySteps} />
-                {brand.verifyUrl ? (
-                  <Button
-                    label={`Open ${brand.name}’s check`}
-                    variant="outline"
-                    tone="main"
-                    size={44}
-                    onPress={() => openUrl(brand.verifyUrl)}
-                  />
-                ) : null}
-              </>
-            ) : (
-              <Text variant="body14Regular" color={colors.text.secondary}>
-                {brand.name} doesn’t publish an authenticity check that we could find. Buy from the
-                brand’s own store or an authorised seller.
+              )}
+            </View>
+            <View style={{ flex: 1, gap: spacing[6] }}>
+              <Text variant="heading24Bold" color={colors.text.primary} accessibilityRole="header">
+                {brand.name}
               </Text>
-            )}
-            <Text variant="body12Regular" color={colors.text.tertiary}>
-              We don’t test products. Steps taken from the brand’s own page, checked on {brand.checkedOn}.
-            </Text>
+              <Text variant="body12Regular" color={colors.text.secondary}>
+                {products.length} {products.length === 1 ? 'product' : 'products'}
+                {paying > 0 ? ` · sold at ${paying} ${paying === 1 ? 'store' : 'stores'} on GainKaro` : ''}
+              </Text>
+              {top ? (
+                <View
+                  style={{
+                    alignSelf: 'flex-start',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: spacing[4],
+                    paddingHorizontal: spacing[8],
+                    paddingVertical: spacing[4],
+                    borderRadius: radius.full,
+                    backgroundColor: colors.surface.default,
+                  }}
+                >
+                  <Icon name="desc-cashback" size={iconSize[16]} color={colors.cashback.text} />
+                  <Text variant="body12SemiBold" color={colors.cashback.text}>
+                    {upToCashbackText(top)}
+                  </Text>
+                </View>
+              ) : ratesLoading ? (
+                <SkeletonBlock width={spacing[128]} height={spacing[24]} radius={radius.full} />
+              ) : null}
+            </View>
           </View>
 
           {/* Products */}
           {products.length > 0 ? (
-            <>
-              <Divider style="section" />
-              <View style={{ paddingHorizontal: spacing[16], gap: spacing[12] }}>
-                <Text variant="heading20SemiBold" color={colors.text.primary}>
-                  Work out ₹ per gram
-                </Text>
+            <Section>
+              <Text variant="heading18SemiBold" color={colors.text.primary} accessibilityRole="header">
+                {brand.name} products
+              </Text>
+              <View style={{ gap: spacing[12] }}>
                 {products.map((p) => (
-                  <Pressable
+                  <View
                     key={p.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${p.name}, work out price per gram`}
-                    onPress={() => navigation.navigate('ProteinCalculator', { productId: p.id })}
-                    style={({ pressed }) => ({
-                      padding: spacing[12],
+                    style={{
+                      paddingHorizontal: spacing[12],
                       borderRadius: radius.lg,
-                      borderWidth: borderWidth.thin,
+                      borderWidth: 1,
                       borderColor: colors.border.subtle3,
-                      backgroundColor: pressed ? colors.surface.sunken : colors.surface.default,
-                      gap: spacing[2],
-                    })}
+                    }}
                   >
-                    <Text variant="body14SemiBold" color={colors.text.primary}>
-                      {p.name}
-                    </Text>
-                    <Text variant="body12Regular" color={colors.text.secondary}>
-                      {TYPE_LABEL[p.type] ?? p.type} · {p.packGrams >= 1000 ? `${p.packGrams / 1000} kg` : `${p.packGrams} g`}
-                    </Text>
-                  </Pressable>
+                    <ProductCard
+                      layout="row"
+                      product={p}
+                      brandName={brand.name}
+                      topRate={top}
+                      rateLoading={ratesLoading}
+                      onPress={() => navigation.navigate('Product', { productId: p.id })}
+                    />
+                  </View>
                 ))}
               </View>
-            </>
+            </Section>
           ) : null}
+
+          {/* Where to buy */}
+          <Section>
+            <View style={{ gap: spacing[2] }}>
+              <Text variant="heading18SemiBold" color={colors.text.primary} accessibilityRole="header">
+                Where to buy {brand.name}
+              </Text>
+              <Text variant="body12Regular" color={colors.text.secondary}>
+                Sorted by the rate each store pays on supplements. Pick a product to see your cashback in ₹.
+              </Text>
+            </View>
+            {multiBrand ? (
+              <InlineMessage
+                tone="info"
+                title="Rates can differ by brand"
+                message={`Stores that sell many brands may pay a different rate on ${brand.name}. Check the store’s cashback rates and terms before you shop.`}
+              />
+            ) : null}
+            {ratesLoading ? (
+              <View style={{ gap: spacing[12] }}>
+                <SkeletonBlock width="100%" height={spacing[64]} radius={radius.lg} />
+                <SkeletonBlock width="100%" height={spacing[64]} radius={radius.lg} />
+              </View>
+            ) : ratesFailed ? (
+              <InlineMessage
+                tone="error"
+                title="Couldn’t load stores"
+                message="Check your connection and try again."
+                primaryActionLabel="Try again"
+                onPrimaryAction={() => refetch()}
+              />
+            ) : paying === 0 ? (
+              <Text variant="body14Regular" color={colors.text.secondary}>
+                None of the stores that sell {brand.name} pay cashback through GainKaro right now.
+              </Text>
+            ) : (
+              <View>
+                {rows.map((r, i) => (
+                  <View key={r.slug}>
+                    {i > 0 ? <Divider style="solid" /> : null}
+                    <WhereToBuyRow
+                      storeName={r.name}
+                      logo={r.logo}
+                      status={r.status}
+                      rateLabel={r.rateLabel}
+                      boostedFrom={r.boostedFrom}
+                      mostCashback={i === 0 && r.status === 'cashback'}
+                      note={r.note}
+                      onShopAndEarn={r.cashbackUrl ? () => shop(r) : undefined}
+                      onSeeRates={() => navigation.navigate('Store', { slug: r.slug })}
+                    />
+                  </View>
+                ))}
+              </View>
+            )}
+          </Section>
+
+          {/* Check your tub */}
+          <Section>
+            <CheckTubCard brand={brand} />
+          </Section>
+
+          <Text variant="body12Regular" color={colors.text.secondary} style={{ paddingHorizontal: spacing[16], paddingTop: spacing[8] }}>
+            Cashback rates are live from CashKaro.
+          </Text>
         </ScrollView>
       </SafeAreaView>
+      {clickOutSheets}
     </View>
   );
 }
