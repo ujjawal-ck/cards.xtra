@@ -14,7 +14,7 @@ import type {
 export function withdrawTitle(
   kind: WithdrawPaymentType | WithdrawGiftCardVariant
 ): string {
-  return kind === 'rewards' ? 'Withdraw Rewards' : 'Withdraw Cashback';
+  return kind === 'rewards' ? 'Withdraw rewards' : 'Withdraw cashback';
 }
 
 /**
@@ -25,9 +25,9 @@ export function withdrawTitle(
 export function withdrawSubtitle(
   kind: WithdrawPaymentType | WithdrawGiftCardVariant
 ): string {
-  if (kind === 'rewards') return 'Withdrawing Available Rewards';
+  if (kind === 'rewards') return 'Withdrawing confirmed rewards';
   if (kind === 'cashback_and_rewards' || kind === 'combined') {
-    return 'Withdrawing Total Amount (Cashback + Rewards)';
+    return 'Withdrawing confirmed cashback + rewards';
   }
-  return 'Cashback Available For Payment';
+  return 'Confirmed cashback';
 }

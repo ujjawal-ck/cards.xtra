@@ -72,8 +72,8 @@ export interface EarningsBreakupSheetProps {
 }
 
 const TITLE: Record<EarningsBreakupVariant, string> = {
-  cashback: 'Cashback Status',
-  rewards: 'Rewards Breakup',
+  cashback: 'Cashback status',
+  rewards: 'Rewards breakup',
 };
 
 // Legend rows — dot colour + bold label + body copy. Dots use the SAME
@@ -86,35 +86,35 @@ const LEGEND: Record<EarningsBreakupVariant, LegendItem[]> = {
   cashback: [
     {
       dot: colors.status.confirmed.dot,
-      label: 'Confirmed Cashback:',
-      body: ' Earnings after the return/cancellation period, which is available for withdrawal via UPI or as a gift card. You will need a minimum of ₹250 confirmed Cashback to proceed.',
+      label: 'Confirmed:',
+      body: ' the store’s return period is over. You can withdraw it.',
     },
     {
       dot: colors.status.pending.dot,
-      label: 'Pending Cashback:',
-      body: ' Earnings before the return/cancellation period.',
+      label: 'Pending:',
+      body: ' tracked, waiting for the store’s return period to end.',
     },
     {
       dot: colors.status.paid.dot,
-      label: 'Paid Cashback:',
-      body: ' Earnings that have already been paid to you.',
+      label: 'Paid:',
+      body: ' already sent to your UPI or gift card.',
     },
   ],
   rewards: [
     {
       dot: colors.status.confirmed.dot,
-      label: 'Confirmed Rewards:',
-      body: ' Rewards you can withdraw as an Amazon or Flipkart gift card.',
+      label: 'Confirmed:',
+      body: ' you can withdraw it as an Amazon or Flipkart gift card.',
     },
     {
       dot: colors.status.pending.dot,
-      label: 'Pending Rewards:',
-      body: ' Rewards that are still being confirmed.',
+      label: 'Pending:',
+      body: ' waiting for the store to confirm.',
     },
     {
       dot: colors.status.paid.dot,
-      label: 'Paid Rewards:',
-      body: ' Rewards that have already been paid to you.',
+      label: 'Paid:',
+      body: ' already sent as a gift card.',
     },
   ],
 };
@@ -194,7 +194,7 @@ export const EarningsBreakupSheet = forwardRef<
   const rows = useMemo(
     () =>
       [
-        { value: confirmed, biline: 'Available for Withdrawal', status: 'confirmed' as const },
+        { value: confirmed, biline: 'Available to withdraw', status: 'confirmed' as const },
         { value: pending, status: 'pending' as const },
         { value: paid, status: 'paid' as const },
       ],
@@ -259,7 +259,7 @@ export const EarningsBreakupSheet = forwardRef<
         <FooterButtons
           buttons="single"
           color="second"
-          primaryLabel="Ok, Got It"
+          primaryLabel="Got it"
           onPrimary={() => sheetRef.current?.dismiss()}
           style={{ paddingBottom: insets.bottom }}
         />

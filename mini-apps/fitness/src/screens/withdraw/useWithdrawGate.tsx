@@ -1,33 +1,31 @@
 /**
- * useWithdrawGate — the single entry check for the withdraw flow.
+ * useWithdrawGate — the one check before the withdraw flow (Earnings
+ * "Withdraw", Profile "Withdraw cashback"). Spec §3.6 gates, as Dialogs:
  *
- * Every "Withdraw" entry point (Earnings' Withdraw button, Profile's
- * "Withdraw Cashback" row) must run the same checks before opening
- * WithdrawStack. Profile used to navigate straight in, skipping them, so a
- * ₹0 account could open the payout methods.
+ *   - balance couldn't load / confirmed amounts unknown → "Couldn't load
+ *     your earnings" [Not now] [Try again] (P0-01: never withdraw on a guess)
+ *   - a payout already in flight → "Withdrawal in progress" sheet
+ *   - nothing confirmed, nothing pending → "No cashback yet"
+ *   - nothing confirmed, some pending → "Your cashback is pending"
+ *   - below the minimum → "Minimum withdrawal is ₹250"
+ *   - else → the withdraw flow.
  *
- *   • a previous payout still settling → PaymentProcessingSheet
- *   • nothing withdrawable (₹0)        → CashbackNotConfirmedSheet
- *   • otherwise                        → onProceed()
- *
- * Returns `startWithdraw` (call from the CTA) and `gateSheets` (render once
- * anywhere in the screen tree).
+ * Returns `startWithdraw` and `gateSheets` (the in-progress sheet; render
+ * once in the screen).
  */
-import React, { useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import React, { useRef } from 'react';
 
-import {
-  CashbackNotConfirmedSheet,
-  PaymentProcessingSheet,
-} from '../../organisms';
-import type {
-  CashbackNotConfirmedSheetRef,
-  PaymentProcessingSheetRef,
-} from '../../organisms';
+import { PaymentProcessingSheet } from '../../organisms';
+import type { PaymentProcessingSheetRef } from '../../organisms';
 import { analytics, Events } from '../../analytics';
 import { useEarnings } from '../../query/useEarnings';
 import { usePaymentInfo } from '../../query/usePaymentInfo';
 import { formatINR } from '../../lib/money';
+import { dialog } from '../../lib/dialog';
+
+import { amountBucket, DEFAULT_MINIMUM_WITHDRAWAL } from '../../lib/amountBucket';
+
+export { amountBucket, DEFAULT_MINIMUM_WITHDRAWAL };
 
 export function useWithdrawGate({
   onProceed,
@@ -38,17 +36,11 @@ export function useWithdrawGate({
 }) {
   const earningsQ = useEarnings();
   const paymentQ = usePaymentInfo();
-  const earnings = earningsQ.data;
   const paymentInfo = paymentQ.data;
-  const notConfirmedRef = useRef<CashbackNotConfirmedSheetRef>(null);
   const processingRef = useRef<PaymentProcessingSheetRef>(null);
-  const [belowMinimum, setBelowMinimum] = useState<{ balance: string; minimum: string } | null>(null);
 
-  const startWithdraw = async () => {
-    // Not loaded yet (tapped right after opening) or failed to load: fetch
-    // first. Treating "unknown" as ₹0 told people with a real balance that
-    // their cashback wasn't confirmed.
-    let e = earnings;
+  const startWithdraw = async (): Promise<void> => {
+    let e = earningsQ.data;
     let p = paymentInfo;
     if (!e || !p) {
       try {
@@ -62,62 +54,68 @@ export function useWithdrawGate({
         // handled below
       }
     }
-    if (!e || !p) {
-      Alert.alert(
-        'Couldn’t load your balance',
-        'Check your connection and try again.'
-      );
+    if (!e || !p || !e.withdrawableKnown) {
+      dialog.show({
+        type: 'dual',
+        media: 'error',
+        title: 'Couldn’t load your earnings',
+        body: 'Check your connection and try again.',
+        secondaryLabel: 'Not now',
+        primaryLabel: 'Try again',
+        onPrimary: () => void startWithdraw(),
+      });
       return;
     }
-    // A balance we can't read (confirmed cashback or confirmed rewards
-    // missing) never opens a withdrawal (PM review P0-01).
-    if (!e.withdrawableKnown) {
-      Alert.alert(
-        'Couldn’t read your confirmed balance',
-        'Your confirmed amount isn’t available right now. Try again in a while.'
-      );
-      return;
-    }
-    // Withdrawable balance = confirmed cashback + confirmed rewards. Rewards
-    // are withdrawable as gift cards, so a user with ₹0 confirmed cashback
-    // but confirmed rewards can still withdraw.
-    const balance = e.combinedNum ?? 0;
-    const hasBalance = balance > 0;
-    // The payout API rejects requests under the threshold (Postman: 400 code
-    // 5003 "below ₹250"); stop here instead of failing after UPI + OTP.
-    const minimum = p?.paymentThreshold ?? 250;
+
+    // Withdrawable = confirmed cashback + confirmed rewards (P0-01).
+    const balance = e.combinedNum;
+    const minimum = p.paymentThreshold || DEFAULT_MINIMUM_WITHDRAWAL;
     analytics.track(Events.WITHDRAW_START, {
-      has_balance: hasBalance,
-      confirmed_balance: e.combinedNum ?? 0,
-      payment_in_process: !!p?.paymentInProcess,
+      has_balance: balance > 0,
+      confirmed_bucket: amountBucket(balance),
+      payment_in_process: !!p.paymentInProcess,
     });
-    if (p?.paymentInProcess) {
-      // Only one payout may be in flight at a time.
+
+    if (p.paymentInProcess) {
       processingRef.current?.present();
-    } else if (!hasBalance) {
-      setBelowMinimum(null);
-      notConfirmedRef.current?.present();
+    } else if (balance <= 0) {
+      const hasPending = e.pendingTotal !== '—' && e.pendingTotal !== formatINR(0);
+      dialog.show(
+        hasPending
+          ? {
+              type: 'single',
+              media: 'empty',
+              title: 'Your cashback is pending',
+              body: `You have ${e.pendingTotal} pending in your CashKaro account. You can withdraw it once it’s confirmed. Stores confirm after their return period.`,
+              primaryLabel: 'Got it',
+            }
+          : {
+              type: 'single',
+              media: 'empty',
+              title: 'No cashback yet',
+              body: 'Shop through GainKaro and your cashback shows here. Shopped already? Orders show as pending within 72 hours.',
+              primaryLabel: 'Got it',
+            },
+      );
     } else if (balance < minimum) {
-      setBelowMinimum({ balance: formatINR(balance), minimum: formatINR(minimum) });
-      notConfirmedRef.current?.present();
+      dialog.show({
+        type: 'single',
+        media: 'alert',
+        title: `Minimum withdrawal is ${formatINR(minimum)}`,
+        body: `You have ${formatINR(balance)} confirmed. You can withdraw from ${formatINR(minimum)}.`,
+        primaryLabel: 'Got it',
+      });
     } else {
       onProceed();
     }
   };
 
   const gateSheets = (
-    <>
-      <CashbackNotConfirmedSheet
-        ref={notConfirmedRef}
-        pendingAmount={earnings?.pending ?? '₹0'}
-        belowMinimum={belowMinimum ?? undefined}
-      />
-      <PaymentProcessingSheet
-        ref={processingRef}
-        amount={formatINR(paymentInfo?.paymentInProcessAmount ?? 0)}
-        onBrowseDeals={onBrowseDeals}
-      />
-    </>
+    <PaymentProcessingSheet
+      ref={processingRef}
+      amount={formatINR(paymentInfo?.paymentInProcessAmount ?? 0)}
+      onBrowseDeals={onBrowseDeals}
+    />
   );
 
   return { startWithdraw, gateSheets };

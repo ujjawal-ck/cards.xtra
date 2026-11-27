@@ -10,7 +10,8 @@
  * rejected valid handles).
  */
 import React, { useState } from 'react';
-import { View, Alert } from 'react-native';
+import { View } from 'react-native';
+import { dialog } from '../../lib/dialog';
 import Animated from 'react-native-reanimated';
 import { useKeyboardPadding } from '../../lib/useKeyboardInset';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -72,7 +73,15 @@ export function WithdrawEnterUPI() {
         maskedMobile: sentToMobile,
       });
     } catch (e: any) {
-      Alert.alert('Could not send OTP', e?.message ?? 'Please try again.');
+      dialog.show({
+        type: 'dual',
+        media: 'error',
+        title: 'Couldn’t send the OTP',
+        body: 'Try again.',
+        secondaryLabel: 'Not now',
+        primaryLabel: 'Try again',
+        onPrimary: () => void handleGetPaid(),
+      });
     } finally {
       setSending(false);
     }
@@ -117,7 +126,7 @@ export function WithdrawEnterUPI() {
                 state={showError ? 'error' : undefined}
                 hint={
                   showError
-                    ? 'Invalid UPI ID. Please enter correct UPI ID'
+                    ? 'That UPI ID doesn’t look right. Check it and try again.'
                     : undefined
                 }
                 autoCapitalize="none"

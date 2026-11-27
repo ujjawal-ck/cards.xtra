@@ -87,6 +87,14 @@ export interface AmountActionRowProps {
    *  whose text should match its stroke). Pass a semantic token. */
   buttonLabelColor?: string;
   onButtonPress?: () => void;
+  /** Disables the trailing button (e.g. Withdraw while amounts are unknown). */
+  buttonDisabled?: boolean;
+  /** Small line under the value ("Cashback ₹542.40 + rewards ₹698.20"). */
+  note?: string;
+  /** Full-width content under the row (e.g. the ₹250 progress bar). */
+  footer?: React.ReactNode;
+  /** Screen-reader label for the button, with the amount (P2-01). */
+  buttonAccessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -101,6 +109,10 @@ export function AmountActionRow({
   buttonTone = 'main',
   buttonLabelColor,
   onButtonPress,
+  buttonDisabled,
+  note,
+  footer,
+  buttonAccessibilityLabel,
   style,
 }: AmountActionRowProps) {
   return (
@@ -111,17 +123,24 @@ export function AmountActionRow({
           backgroundColor: colors.surface.default,
           borderRadius: radius.lg,
           padding: spacing[12],
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          gap: spacing[12],
         },
         elevation.light.xs,
         style,
       ]}
     >
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: spacing[8],
+      }}
+    >
       {/* Left — icon + caption/value stack */}
       <View
         style={{
+          flex: 1,
           flexDirection: 'row',
           alignItems: 'center',
           // Figma raw 10 (not on the spacing scale).
@@ -161,7 +180,7 @@ export function AmountActionRow({
           ) : null}
         </View>
 
-        <View style={{ gap: spacing[4], alignItems: 'flex-start' }}>
+        <View style={{ flex: 1, gap: spacing[4], alignItems: 'flex-start' }}>
           <Text variant="body12Regular" color={colors.text.primary}>
             {caption}
           </Text>
@@ -169,10 +188,19 @@ export function AmountActionRow({
             // body16Bold line ≈ 24px tall; ~90px reads as a money figure.
             <AmountSkeleton width={90} height={20} tone="default" />
           ) : (
-            <Text variant="body16Bold" color={colors.text.primary}>
+            <Text
+              variant="body16Bold"
+              color={colors.text.primary}
+              accessibilityLabel={value === '—' ? 'not available' : undefined}
+            >
               {value}
             </Text>
           )}
+          {note && !loading ? (
+            <Text variant="body12Regular" color={colors.text.secondary}>
+              {note}
+            </Text>
+          ) : null}
         </View>
       </View>
 
@@ -185,10 +213,14 @@ export function AmountActionRow({
         labelColor={buttonLabelColor}
         size={36}
         onPress={onButtonPress}
+        disabled={buttonDisabled}
+        accessibilityLabel={buttonAccessibilityLabel}
         // alignSelf:'center' overrides the Button's default 'flex-start'
         // (which otherwise pins the CTA to the top of the taller row).
         style={{ minWidth: BUTTON_MIN_W, alignSelf: 'center' }}
       />
+    </View>
+    {footer}
     </View>
   );
 }

@@ -50,6 +50,8 @@ export type RootStackParamList = {
   /** "We're here to help!" landing reached from the Profile "Get Help" row
    *  (Figma 3632:194974). */
   GetHelp: undefined;
+  /** Withdrawals in progress / checking (Figma 79:4390, P0-09). */
+  Withdrawals: undefined;
   /** Withdraw flow (nested native stack) — entry from Earnings. The stack
    *  starts at the method-select screen, which reads live earnings; no
    *  param needed. */
@@ -165,7 +167,7 @@ export type WithdrawStackParamList = {
     otpGuid: string;
     maskedMobile: string;
   };
-  WithdrawSuccess: { amount: number; method: WithdrawMethod };
+  WithdrawSuccess: { amount: number; method: WithdrawMethod; destination?: string };
   /** Method-specific terms & conditions (reached from each detail screen's
    *  consent link). `variant` picks which copy to show. */
   WithdrawTerms: { variant: WithdrawTermsVariant };

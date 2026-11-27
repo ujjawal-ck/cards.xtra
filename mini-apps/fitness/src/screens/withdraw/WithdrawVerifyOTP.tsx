@@ -16,7 +16,6 @@ import {
   View,
   Pressable,
   StyleSheet,
-  Alert,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useKeyboardPadding } from '../../lib/useKeyboardInset';
@@ -41,6 +40,15 @@ import {
 import { ApiError } from '../../api/client';
 import { useWithdraw, PayoutInFlightError, PayoutUnknownError } from '../../query/mutations/withdraw';
 import { formatRupees } from './amount';
+import { dialog } from '../../lib/dialog';
+import { saveCheckingWithdrawal } from '../../lib/withdrawalRecords';
+import { amountBucket } from '../../lib/amountBucket';
+
+const METHOD_LABEL: Record<string, string> = {
+  upi: 'UPI',
+  amazon: 'Amazon Pay Balance',
+  flipkart: 'Flipkart Gift Card',
+};
 import { withdrawTitle, withdrawSubtitle } from './labels';
 
 type Nav = NativeStackNavigationProp<WithdrawStackParamList, 'WithdrawVerifyOTP'>;
@@ -85,30 +93,43 @@ export function WithdrawVerifyOTP() {
   // accepted the withdrawal, and a retry could request a second payout.
   const unconfirmedGuids = useRef(new Set<string>());
 
+  const goToEarnings = () =>
+    navigation
+      .getParent<NativeStackNavigationProp<RootStackParamList>>()
+      ?.navigate('MainTabs', { screen: 'Earnings' });
+
+  // Outcome unknown (P0-09): keep a local "Checking" record so Earnings and
+  // Withdrawals show it, and never invite a blind retry.
   const showUnconfirmed = () => {
-    Alert.alert(
-      "Couldn't confirm your withdrawal",
-      // Payment History still shows sample payouts, so don't send people
-      // there. Earnings re-reads the live balance, and tapping Withdraw again
-      // shows "payment in process" if this request did go through.
-      'Your request may already have gone through. Check Earnings in a few minutes before trying again: a payout in progress shows up when you tap Withdraw.',
-      [
-        {
-          text: 'Go to Earnings',
-          onPress: () =>
-            navigation
-              .getParent<NativeStackNavigationProp<RootStackParamList>>()
-              ?.navigate('MainTabs', { screen: 'Earnings' }),
-        },
-        { text: 'OK', style: 'cancel' },
-      ],
-    );
+    void saveCheckingWithdrawal({
+      amount: draft.amount,
+      method: METHOD_LABEL[draft.method] ?? 'Withdrawal',
+      destination: draft.upiId ?? draft.email ?? draft.mobile ?? '',
+    });
+    dialog.show({
+      type: 'dual',
+      media: 'alert',
+      dismissible: false,
+      title: 'We couldn’t confirm your withdrawal',
+      body: 'It may have gone through. We’ve added it to Withdrawals in Earnings as “Checking”. Don’t withdraw again until it updates.',
+      secondaryLabel: 'Got it',
+      primaryLabel: 'Go to Earnings',
+      onPrimary: goToEarnings,
+    });
   };
 
   const verifyAndPay = async () => {
     if (inFlight.current || busy || otp.length !== OTP_LENGTH) return;
     if (!accessToken || !otpGuid) {
-      Alert.alert('Session expired', 'Please request a new OTP.');
+      dialog.show({
+        type: 'dual',
+        media: 'alert',
+        title: 'OTP session expired',
+        body: 'Request a new OTP.',
+        secondaryLabel: 'Not now',
+        primaryLabel: 'Resend OTP',
+        onPrimary: () => void handleResend(),
+      });
       return;
     }
     if (unconfirmedGuids.current.has(otpGuid)) {
@@ -131,9 +152,16 @@ export function WithdrawVerifyOTP() {
       play('error');
       // A timeout / network drop is not a wrong OTP — don't tell the user it is.
       if (e instanceof ApiError && e.status === 0) {
-        Alert.alert('Connection problem', e.message);
+        dialog.show({
+          type: 'single',
+          media: 'connection',
+          title: 'Connection problem',
+          body: 'Check your connection and try again.',
+          primaryLabel: 'Got it',
+        });
       } else {
-        setError('invalid');
+        setError(e instanceof ApiError && /expire/i.test(e.message) ? 'expired' : 'invalid');
+        setOtp('');
       }
       return;
     }
@@ -141,6 +169,7 @@ export function WithdrawVerifyOTP() {
       done();
       play('error');
       setError('invalid');
+      setOtp('');
       return;
     }
 
@@ -152,7 +181,7 @@ export function WithdrawVerifyOTP() {
       analytics.track(Events.WITHDRAW_SUBMIT, {
         method,
         payment_type: paymentType,
-        amount: draft.amount,
+        amount_bucket: amountBucket(draft.amount),
         recheck: outcome.status === 'submitted_after_recheck',
       });
       inFlight.current = false;
@@ -161,7 +190,12 @@ export function WithdrawVerifyOTP() {
       // (and could invite a resubmit).
       navigation.reset({
         index: 0,
-        routes: [{ name: 'WithdrawSuccess', params: { amount: draft.amount, method } }],
+        routes: [
+          {
+            name: 'WithdrawSuccess',
+            params: { amount: draft.amount, method, destination: draft.upiId ?? draft.email ?? draft.mobile },
+          },
+        ],
       });
     } catch (e: any) {
       // Another submit is already running: leave the busy overlay up.
@@ -174,7 +208,13 @@ export function WithdrawVerifyOTP() {
         unconfirmedGuids.current.add(otpGuid);
         showUnconfirmed();
       } else {
-        Alert.alert('Payment failed', e?.message ?? 'Please try again.');
+        dialog.show({
+          type: 'single',
+          media: 'error',
+          title: 'Withdrawal failed',
+          body: 'Your confirmed balance is unchanged. Try again.',
+          primaryLabel: 'Got it',
+        });
       }
     }
   };
@@ -201,7 +241,13 @@ export function WithdrawVerifyOTP() {
       setError('none');
       setSeconds(RESEND_SECONDS);
     } catch (e: any) {
-      Alert.alert('Could not resend OTP', e?.message ?? 'Please try again.');
+      dialog.show({
+        type: 'single',
+        media: 'error',
+        title: 'Couldn’t resend the OTP',
+        body: 'Try again.',
+        primaryLabel: 'Got it',
+      });
     } finally {
       setBusy(false);
     }
@@ -210,9 +256,9 @@ export function WithdrawVerifyOTP() {
   const otpState = error !== 'none' ? 'error' : busy ? 'default' : undefined;
   const otpHint =
     error === 'invalid'
-      ? 'Enter a valid OTP'
+      ? 'That OTP isn’t right. Check the SMS and try again.'
       : error === 'expired'
-      ? 'OTP is expired'
+      ? 'This OTP has expired. Tap Resend.'
       : undefined; // no hint below the boxes unless there's an error (was placeholder "Help text")
   const otpResend = busy ? 'hidden' : seconds <= 0 ? 'ready' : 'timer';
 

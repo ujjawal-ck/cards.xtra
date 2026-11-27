@@ -24,6 +24,14 @@ interface EarningsValues {
   rewardsValue: string;
   /** Pending cashback + pending rewards (Home earnings strip). "—" when unknown. */
   pendingTotal: string;
+  /** Paid cashback + paid rewards. "—" when unknown. */
+  paidTotal: string;
+  /** "₹542.40" confirmed cashback alone; "—" when unknown. */
+  confirmedCashback: string;
+  /** "Cashback ₹542.40 + rewards ₹698.20" under the Confirmed amount. */
+  confirmedSplit: string;
+  /** Which needed amounts are missing (partial-data state). */
+  missing: { cashback: boolean; rewards: boolean };
   /** Rewards breakup: confirmed (withdrawable), pending and paid. "—" when unknown. */
   rewardsConfirmed: string;
   rewardsPending: string;
@@ -86,6 +94,9 @@ export function mapEarnings(res: any): EarningsValues {
   const rewardsPendingKnown = rewardsPendingAmt ?? (rewards === null || rewards === 0 ? 0 : null);
   const pendingTotal =
     pending === null || rewardsPendingKnown === null ? '—' : money(pending + rewardsPendingKnown);
+  const rewardsPaidKnown = rewardsPaidAmt ?? (rewards === null || rewards === 0 ? 0 : null);
+  const paidTotal = paid === null || rewardsPaidKnown === null ? '—' : money(paid + rewardsPaidKnown);
+  const confirmedSplit = `Cashback ${orDash(confirmed)} + rewards ${orDash(rewardsConfirmedAmt)}`;
   // Derived total only when there's something to derive it from — a bare 0
   // made an all-empty response look like real data.
   const totalRaw = toAmount(a.total_earned);
@@ -102,6 +113,10 @@ export function mapEarnings(res: any): EarningsValues {
     cashbackValue: money(cashback ?? confirmed ?? 0),
     rewardsValue: money(rewards ?? 0),
     pendingTotal,
+    paidTotal,
+    confirmedCashback: orDash(confirmed),
+    confirmedSplit,
+    missing: { cashback: confirmed === null, rewards: rewardsConfirmedAmt === null },
     rewardsConfirmed: orDash(rewardsConfirmedAmt),
     rewardsPending: orDash(rewardsPendingAmt),
     rewardsPaid: orDash(rewardsPaidAmt),

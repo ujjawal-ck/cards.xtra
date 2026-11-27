@@ -141,7 +141,7 @@ export const PaymentProcessingSheet = forwardRef<
                 color={colors.paymentProcessingPill.text}
                 align="center"
               >
-                5 Min to 72 Hrs
+                Within 72 hours
               </Text>
             </LinearGradient>
           </View>
@@ -154,15 +154,14 @@ export const PaymentProcessingSheet = forwardRef<
                 color={colors.text.primary}
                 align="center"
               >
-                Payment Is Processing
+                Withdrawal in progress
               </Text>
               <Text
                 variant="body16Regular"
                 color={colors.text.secondary}
                 align="center"
               >
-                We've already got your payment request of {amount}, which will be
-                done within 5 min to 72 hours.
+                {amount} is on its way. Usually within 72 hours. Track it in Earnings.
               </Text>
             </View>
             <Text
@@ -170,10 +169,7 @@ export const PaymentProcessingSheet = forwardRef<
               color={colors.text.secondary}
               align="center"
             >
-              <Text variant="body16SemiBold" color={colors.text.primary}>
-                Note -
-              </Text>{' '}
-              You can request another payment after this is completed :)
+              You can withdraw again once this one is paid.
             </Text>
           </View>
         </View>
@@ -182,7 +178,7 @@ export const PaymentProcessingSheet = forwardRef<
         <FooterButtons
           buttons="single"
           color="second"
-          primaryLabel="Browse More Deals"
+          primaryLabel="Browse stores"
           onPrimary={handlePrimary}
           style={{ paddingBottom: insets.bottom }}
         />

@@ -36,38 +36,32 @@ import { formatRupees } from './amount';
 import type { WithdrawMethod } from '../../navigation/types';
 import { play } from '../../lib/haptics';
 import { analytics, Events } from '../../analytics';
+import { amountBucket } from '../../lib/amountBucket';
 
 type Nav = NativeStackNavigationProp<WithdrawStackParamList, 'WithdrawSuccess'>;
 type Rt = RouteProp<WithdrawStackParamList, 'WithdrawSuccess'>;
 
-// Per-method success copy (Figma: UPI "withdrawn Successfully!", Amazon /
-// Flipkart "… Payment Initiated"). Amount comes from the route param.
-function successCopy(method: WithdrawMethod, amount: number): {
-  title: string;
-  body: string;
-} {
+// Success copy (Figma 45:11537 / 45:11572 / 63:4557, P0-09): the payout was
+// REQUESTED, not paid. No "we'll notify you" — the app has no push.
+function successCopy(
+  method: WithdrawMethod,
+  amount: number,
+  destination?: string,
+): { title: string; body: string } {
+  const money = formatRupees(amount);
+  const track = 'Usually within 72 hours. Track it in Earnings.';
   switch (method) {
     case 'amazon':
-      return {
-        title: 'Amazon Pay Balance\nPayment Initiated',
-        body: `We have initiated your payment of ${formatRupees(
-          amount
-        )}. It will be added to your Amazon Pay Balance within 5 minutes. In rare cases it may take upto 72 hours. We will notify you once the payment is done.`,
-      };
+      return { title: 'Withdrawal requested', body: `${money} to your Amazon Pay Balance. ${track}` };
     case 'flipkart':
       return {
-        title: 'Flipkart Gift Card\nPayment Initiated',
-        body: `We have initiated your payment of ${formatRupees(
-          amount
-        )}. Gift card will be emailed to you in 5 minutes. In rare cases it may take upto 72 hours for the Gift Card to reach you. We will notify you once the payment is processed.`,
+        title: 'Withdrawal requested',
+        body: `${money} as a Flipkart Gift Card${destination ? ` to ${destination}` : ''}. ${track}`,
       };
     case 'upi':
     case 'bank':
     default:
-      return {
-        title: `${formatRupees(amount)}\nwithdrawn Successfully!`,
-        body: "It may take up to 72 hours for the payment to reflect in your account. We'll notify you once it's processed.",
-      };
+      return { title: 'Withdrawal requested', body: `${money}${destination ? ` to ${destination}` : ''}. ${track}` };
   }
 }
 
@@ -115,20 +109,21 @@ export function WithdrawSuccess() {
   const { params } = useRoute<Rt>();
   const insets = useSafeAreaInsets();
 
-  const { title, body } = successCopy(params.method, params.amount);
+  const { title, body } = successCopy(params.method, params.amount, params.destination);
 
   // Celebrate the completed withdrawal once, on mount.
   useEffect(() => {
     play('success');
-    analytics.track(Events.WITHDRAW_SUCCESS, { method: params.method, amount: params.amount });
+    analytics.track(Events.WITHDRAW_SUCCESS, { method: params.method, amount_bucket: amountBucket(params.amount) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Exit the whole withdraw stack back to the Home tab.
-  const exitToHome = () =>
+  // Exit the whole withdraw stack: X → Home, "Go to Earnings" → Earnings.
+  const exitTo = (screen: 'Home' | 'Earnings') =>
     navigation
       .getParent<NativeStackNavigationProp<RootStackParamList>>()
-      ?.navigate('MainTabs', { screen: 'Home' });
+      ?.navigate('MainTabs', { screen });
+  const exitToHome = () => exitTo('Home');
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background.default }}>
@@ -159,8 +154,8 @@ export function WithdrawSuccess() {
             </Text>
 
             <Text
-              variant="body12Regular"
-              color={colors.text.primary}
+              variant="body14Regular"
+              color={colors.text.secondary}
               align="center"
               style={{ maxWidth: BODY_MAX_WIDTH, paddingHorizontal: spacing[24] }}
             >
@@ -173,10 +168,10 @@ export function WithdrawSuccess() {
       {/* Footer pinned bottom — Shadow/Light/Up via FooterButtons default. */}
       <FooterButtons
         buttons="single"
-        size={44}
-        color="second"
-        primaryLabel="Continue Shopping"
-        onPrimary={exitToHome}
+        size={52}
+        color="main"
+        primaryLabel="Go to Earnings"
+        onPrimary={() => exitTo('Earnings')}
         style={{ paddingBottom: insets.bottom }}
       />
     </View>

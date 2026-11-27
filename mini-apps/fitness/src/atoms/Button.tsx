@@ -85,6 +85,9 @@ export interface ButtonProps {
    *  + the loading spinner). Pass a semantic token only. Use sparingly —
    *  e.g. to make an outline button's text match its stroke. */
   labelColor?: string;
+  /** Screen-reader label when the visible label needs context
+   *  ("Withdraw ₹1,240.60"). Defaults to `label`. */
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -230,6 +233,7 @@ export function Button({
   iconName,
   haptic,
   labelColor,
+  accessibilityLabel,
   style,
 }: ButtonProps) {
   const config = SIZE_CONFIG[size] ?? SIZE_CONFIG[44];
@@ -274,7 +278,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole={isLink ? 'link' : 'button'}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: interactionBlocked, busy: loading }}
       onPress={interactionBlocked ? undefined : handlePress}
       style={containerStyle}

@@ -30,6 +30,16 @@ describe('earnings', () => {
     expect(e.rewardsPaid).toBe('₹1,13,911.01');
   });
 
+  it('builds the Earnings rows: split line, pending and paid totals', () => {
+    const e = mapEarnings(fx('doc.earnings'));
+    expect(e.confirmedSplit).toBe('Cashback ₹500 + rewards ₹500');
+    // pending_cashback 68,951.62 + pending_rewards 9,084.87
+    expect(e.pendingTotal).toBe('₹78,036.49');
+    // paid_cashback 12,63,548.27 + paid_rewards 1,13,911.01
+    expect(e.paidTotal).toBe('₹13,77,459.28');
+    expect(e.missing).toEqual({ cashback: false, rewards: false });
+  });
+
   it('blocks withdraw when rewards exist but their confirmed amount is missing', () => {
     const body = fx('doc.earnings');
     delete body.data[0].attributes.confirmed_rewards;

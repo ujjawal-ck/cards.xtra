@@ -7,7 +7,8 @@
  * and the T&C is checked; the email is validated server-side at submit.
  */
 import React, { useState } from 'react';
-import { View, Alert, ScrollView } from 'react-native';
+import { View, ScrollView } from 'react-native';
+import { dialog } from '../../lib/dialog';
 import Animated from 'react-native-reanimated';
 import { useKeyboardPadding } from '../../lib/useKeyboardInset';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -89,7 +90,15 @@ export function WithdrawFlipkart() {
         maskedMobile: sentToMobile,
       });
     } catch (e: any) {
-      Alert.alert('Could not send OTP', e?.message ?? 'Please try again.');
+      dialog.show({
+        type: 'dual',
+        media: 'error',
+        title: 'Couldn’t send the OTP',
+        body: 'Try again.',
+        secondaryLabel: 'Not now',
+        primaryLabel: 'Try again',
+        onPrimary: () => void handleGetPaid(),
+      });
     } finally {
       setSending(false);
     }
@@ -140,10 +149,10 @@ export function WithdrawFlipkart() {
                 keyboardType="email-address"
                 returnKeyType="next"
                 state={emailInvalid ? 'error' : undefined}
-                hint={emailInvalid ? 'Invalid Email ID' : undefined}
+                hint={emailInvalid ? 'Enter a valid email address' : undefined}
               />
               <Input
-                label="Confirm Email"
+                label="Confirm email"
                 size="sm"
                 value={confirm}
                 onChangeText={setConfirm}
@@ -152,11 +161,10 @@ export function WithdrawFlipkart() {
                 keyboardType="email-address"
                 returnKeyType="done"
                 state={confirmMismatch ? 'error' : undefined}
-                hint={confirmMismatch ? "Emails don't match. Please re-enter email" : undefined}
+                hint={confirmMismatch ? 'Emails don’t match. Re-enter your email.' : undefined}
               />
               <NoteBox>
-                The Gift Card will be sent to above email within 5 minutes. In
-                rare cases it may take up to 72 hours.
+                We email the gift card, usually within 72 hours.
               </NoteBox>
             </View>
           </View>

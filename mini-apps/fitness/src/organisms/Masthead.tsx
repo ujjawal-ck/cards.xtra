@@ -498,7 +498,7 @@ function EarningsStatCard({
 
 function EarningsMasthead({
   totalEarnings = '₹0',
-  subtitle = 'Your All Time Earnings',
+  subtitle = 'Your all-time earnings',
   cashbackValue = '₹0',
   rewardsValue = '₹0',
   loading = false,

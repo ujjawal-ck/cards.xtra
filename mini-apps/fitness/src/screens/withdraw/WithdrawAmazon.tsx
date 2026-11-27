@@ -8,7 +8,8 @@
  * server-side at submit.
  */
 import React, { useState } from 'react';
-import { View, Alert, ScrollView } from 'react-native';
+import { View, ScrollView } from 'react-native';
+import { dialog } from '../../lib/dialog';
 import Animated from 'react-native-reanimated';
 import { useKeyboardPadding } from '../../lib/useKeyboardInset';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -96,7 +97,15 @@ export function WithdrawAmazon() {
         maskedMobile: sentToMobile,
       });
     } catch (e: any) {
-      Alert.alert('Could not send OTP', e?.message ?? 'Please try again.');
+      dialog.show({
+        type: 'dual',
+        media: 'error',
+        title: 'Couldn’t send the OTP',
+        body: 'Try again.',
+        secondaryLabel: 'Not now',
+        primaryLabel: 'Try again',
+        onPrimary: () => void handleGetPaid(),
+      });
     } finally {
       setSending(false);
     }
@@ -146,7 +155,7 @@ export function WithdrawAmazon() {
                 maxLength={PHONE_INPUT_MAX_LENGTH}
                 returnKeyType="next"
                 state={mobileInvalid ? 'error' : undefined}
-                hint={mobileInvalid ? 'Invalid mobile number' : undefined}
+                hint={mobileInvalid ? 'Enter a 10-digit mobile number' : undefined}
               />
               <Input
                 label="Re-enter Mobile No."
@@ -157,12 +166,11 @@ export function WithdrawAmazon() {
                 maxLength={PHONE_INPUT_MAX_LENGTH}
                 returnKeyType="done"
                 state={confirmMismatch ? 'error' : undefined}
-                hint={confirmMismatch ? 'Mobile numbers do not match' : undefined}
+                hint={confirmMismatch ? 'Mobile numbers don’t match' : undefined}
               />
               <NoteBox>
-                Amazon Pay Balance will be added to Amazon account linked with
-                this number within 5 minutes. In rare cases it may take up to 72
-                hours.
+                Your Amazon Pay Balance is added to the Amazon account on this
+                number, usually within 72 hours.
               </NoteBox>
             </View>
           </View>

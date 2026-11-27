@@ -153,16 +153,16 @@ const SECTION_META: Array<{
     label: 'Cashback',
     bucket: 'cashback',
     infoText:
-      'This is the amount available for withdrawal using bank transfer or UPI Options',
+      'Confirmed cashback. Withdraw it to UPI or a gift card.',
   },
   {
     label: 'Rewards',
     bucket: 'rewards',
     infoText:
-      'This is the amount that can only be withdrawn as Amazon/Flipkart Gift Cards.',
+      'Rewards can only go to a gift card.',
   },
   {
-    label: 'Cashback + Reward',
+    label: 'Cashback + rewards',
     bucket: 'combined',
     infoText:
       'This is the total amount. Since this includes Rewards, it can only be withdrawn as gift cards.',
@@ -214,7 +214,7 @@ export function WithdrawScreen() {
       return [
         {
           icon: 'pay-UPI',
-          label: 'UPI payments',
+          label: 'UPI',
           onPress: () => {
             analytics.track(Events.WITHDRAW_METHOD_SELECT, {
               method: 'upi',
@@ -226,19 +226,10 @@ export function WithdrawScreen() {
             });
           },
         },
-        // Bank Transfer has no Figma design / payout API wiring yet, so it
-        // shows as unavailable instead of a tappable row that does nothing.
-        // Icon rendered at 80% — its art has less intrinsic padding than
-        // the other method glyphs.
-        {
-          icon: 'pay-bank-transfer',
-          iconSize: Math.round(mediaSize[32] * 0.8),
-          label: 'Bank Transfer',
-          unavailableNote: 'Coming soon',
-        },
+        // Bank transfer is hidden: no payout wiring (P2-03).
         {
           glyph: <GiftCardGlyph />,
-          label: 'Amazon / Flipkart Gift Card',
+          label: 'Amazon or Flipkart gift card',
           onPress: () => {
             analytics.track(Events.WITHDRAW_METHOD_SELECT, {
               method: 'gift_card',
@@ -257,7 +248,7 @@ export function WithdrawScreen() {
     return [
       {
         glyph: <GiftCardGlyph />,
-        label: 'Amazon / Flipkart Gift Card',
+        label: 'Amazon or Flipkart gift card',
         onPress: () => {
           analytics.track(Events.WITHDRAW_METHOD_SELECT, {
             method: 'gift_card',
@@ -286,7 +277,7 @@ export function WithdrawScreen() {
         >
           <Header
             leading="back"
-            title="Withdraw Cashback"
+            title="Withdraw cashback"
             onLeadingPress={() => navigation.goBack()}
           />
 

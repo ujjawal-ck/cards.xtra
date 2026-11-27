@@ -59,13 +59,13 @@ const VARIANT_CONTENT: Record<
 > = {
   pending: {
     status: 'pending',
-    label: 'Cashback Pending',
-    body: 'Cashback stays pending until the product return/cancellation period ends',
+    label: 'Pending cashback and rewards',
+    body: 'Stores confirm cashback after their return period ends. Each order shows its own expected date in My orders.',
   },
   paid: {
     status: 'paid',
-    label: 'Cashback Paid',
-    body: 'These are the earnings that have already been paid',
+    label: 'Paid to you',
+    body: 'Cashback and rewards already sent to your UPI or gift card.',
   },
 };
 
@@ -144,7 +144,7 @@ export const EarningStatusSheet = forwardRef<
         <FooterButtons
           buttons="single"
           color="second"
-          primaryLabel="Ok, Got It"
+          primaryLabel="Got it"
           onPrimary={() => sheetRef.current?.dismiss()}
           style={{ paddingBottom: insets.bottom }}
         />
