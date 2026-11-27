@@ -7,7 +7,11 @@
  *
  * Cashback comes as `{ payment_type: 'percent'|'flat', amount: '5.20' }`. We
  * format it into the "Shop & Earn upto X" CTA the tile already uses.
+ *
+ * Store names go through `storeDisplayName`, never the raw API name (which
+ * carries internal suffixes like "Perks" and "CB  Live Paytm").
  */
+import { storeDisplayName } from '../data/fitnessStores';
 
 /**
  * Rewrite a CashKaro asset host to the public CDN.
@@ -123,7 +127,7 @@ export function mapCategoryOffers(res: any): OfferStoreSummary[] {
       if (!slug) return null;
       return {
         slug: String(slug),
-        name: a.name ?? '',
+        name: storeDisplayName(String(slug), a.name),
         image: publicAssetUrl(a.image_url),
         ctaLabel: cashbackCtaLabel(
           a.cashback,
@@ -247,7 +251,7 @@ export function mapOfferStore(res: any): OfferStoreDetail | null {
   const data = res?.data;
   if (!data) return null;
   const a = data.attributes ?? {};
-  const name = a.name ?? '';
+  const name = storeDisplayName(a.unique_identifier ?? data.id, a.name);
   const cb: OfferCashback | undefined = a.cashback;
 
   const appTracks = !!(a.app_tracking_enabled_android || a.app_tracking_enabled_ios);

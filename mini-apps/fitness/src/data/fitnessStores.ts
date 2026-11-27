@@ -51,3 +51,23 @@ export const STORE_KINDS: StoreKind[] = ['supplements', 'wellness', 'marketplace
 export function storeEntry(slug: string): FitnessStoreEntry | undefined {
   return FITNESS_STORES.find((s) => s.slug === slug);
 }
+
+/**
+ * Internal suffixes CashKaro puts in store names ("MuscleBlaze Perks",
+ * "Flipkart CB  Live Paytm"). Users must never see them (PM review P0-03).
+ */
+const INTERNAL_NAME_PARTS = /\b(?:perks|cb|live\s+paytm)\b/gi;
+
+/**
+ * The name a user sees for a store: our curated name when we list the store,
+ * otherwise the API name with the internal suffixes removed.
+ */
+export function storeDisplayName(slug: string | null | undefined, apiName: string | null | undefined): string {
+  const entry = slug ? storeEntry(slug) : undefined;
+  if (entry) return entry.name;
+  const cleaned = String(apiName ?? '')
+    .replace(INTERNAL_NAME_PARTS, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned;
+}
