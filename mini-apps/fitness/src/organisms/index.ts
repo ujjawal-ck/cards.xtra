@@ -1,6 +1,4 @@
 
-export { ShareSheet } from './ShareSheet';
-export type { ShareSheetProps, ShareSheetRef } from './ShareSheet';
 
 export { HowItWorksSheet, OrnamentLabel } from './HowItWorksSheet';
 export type { HowItWorksSheetProps, HowItWorksSheetRef } from './HowItWorksSheet';

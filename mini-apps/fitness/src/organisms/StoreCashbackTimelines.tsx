@@ -50,21 +50,13 @@ export interface StoreCashbackTimelineTile {
   unitHidden?: boolean;
 }
 
-const DEFAULT_TILES: StoreCashbackTimelineTile[] = [
-  { label: 'Cashback tracks in', metric: '30', unit: 'Minutes' },
-  { label: 'Cashback Confirms in', metric: '65', unit: 'Days' },
-  {
-    label: 'Cashback on Mcaffeine app orders',
-    metric: 'NO',
-    unit: 'Minutes',
-    unitHidden: true,
-  },
-];
+// No sample tiles: callers pass the store's real values (none → nothing shown).
+const DEFAULT_TILES: StoreCashbackTimelineTile[] = [];
 
 export interface StoreCashbackTimelinesProps {
   /** On (true) shows the 3rd (app-order) tile wrapped to a new row. */
   appOrderTile?: boolean;
-  /** Stat tiles. Defaults to the three Figma samples (tile 3 hidden-unit). */
+  /** Stat tiles from the store's real data. Defaults to none. */
   tiles?: StoreCashbackTimelineTile[];
   /** Fired (with the tile index) when a tile's arrow button is tapped. */
   onTilePress?: (index: number) => void;

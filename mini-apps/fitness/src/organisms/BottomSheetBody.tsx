@@ -108,14 +108,7 @@ const DEFAULT_MONTHS = ['This month', 'Last month', 'Last 3 months', 'Last 6 mon
 
 const DEFAULT_REWARD_RATES: NonNullable<
   BottomSheetBodyProps['rewardRates']
-> = [
-  { rate: '5%', description: 'on Amazon, Flipkart, and 100+ online stores.' },
-  { rate: '3%', description: 'on dining at partner restaurants.' },
-  { rate: '2%', description: 'on fuel at HPCL, BPCL, IOC stations.' },
-  { rate: '1%', description: 'on all other spends.' },
-  { rate: '5%', description: 'on Amazon Pay merchants for Prime members.' },
-  { rate: '0%', description: 'foreign-currency markup on Atlas card.' },
-];
+> = []; // No sample rates: callers pass the store's real rate rows.
 
 const DEFAULT_SELECTOR_OPTIONS = ['Shopping', 'Travel', 'Dining', 'Fuel'];
 

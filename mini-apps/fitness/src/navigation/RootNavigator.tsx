@@ -22,7 +22,6 @@ import { WithdrawStack } from './WithdrawStack';
 import { MissingCashbackHelp } from '../screens/MissingCashbackHelp';
 import { MissingCashbackOops } from '../screens/MissingCashbackOops';
 import { MissingCashbackDidYouShop } from '../screens/MissingCashbackDidYouShop';
-import { MissingCashbackTrack } from '../screens/MissingCashbackTrack';
 import { MissingCashbackWhereDidYouShop } from '../screens/MissingCashbackWhereDidYouShop';
 import { MissingCashbackChooseDate } from '../screens/MissingCashbackChooseDate';
 import { MissingCashbackEnterOrderId } from '../screens/MissingCashbackEnterOrderId';
@@ -32,7 +31,6 @@ import { MissingCashbackCategorySelect } from '../screens/MissingCashbackCategor
 import { MissingCashbackInvoiceUpload } from '../screens/MissingCashbackInvoiceUpload';
 import { MissingCashbackTicketSuccess } from '../screens/MissingCashbackTicketSuccess';
 import { MissingCashbackResult } from '../screens/MissingCashbackResult';
-import { MissingCashbackTicketStatusReview } from '../screens/MissingCashbackTicketStatusReview';
 import { OrdersList } from '../screens/OrdersList';
 import { OrdersDetail } from '../screens/OrdersDetail';
 import { PrivacyPolicyScreen } from '../screens/PrivacyPolicyScreen';
@@ -138,10 +136,6 @@ export function RootNavigator() {
         component={MissingCashbackDidYouShop}
       />
       <Stack.Screen
-        name="MissingCashbackTrack"
-        component={MissingCashbackTrack}
-      />
-      <Stack.Screen
         name="MissingCashbackWhereDidYouShop"
         component={MissingCashbackWhereDidYouShop}
       />
@@ -182,10 +176,6 @@ export function RootNavigator() {
         // Claim already submitted: no iOS swipe back into the filled form
         // (Android Back is handled by useExitToClaims).
         options={{ gestureEnabled: false }}
-      />
-      <Stack.Screen
-        name="MissingCashbackTicketStatusReview"
-        component={MissingCashbackTicketStatusReview}
       />
       <Stack.Screen name="OrdersList" component={OrdersList} />
       <Stack.Screen name="OrdersDetail" component={OrdersDetail} />

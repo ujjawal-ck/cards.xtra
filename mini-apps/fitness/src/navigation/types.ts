@@ -77,8 +77,6 @@ export type RootStackParamList = {
    *  'back' does a plain goBack() — correct when opened from the Earnings /
    *  Profile "Missing Cashback" menu row. */
   MissingCashbackDidYouShop: { backTo?: 'orders' | 'back' } | undefined;
-  /** Raise/track step reached from the "Did You Shop?" CTA (Figma 4129:23675). */
-  MissingCashbackTrack: undefined;
   /** Retailer list — flow entry, "Where did you shop?" v2 (Figma 4129:23675). */
   MissingCashbackWhereDidYouShop: undefined;
   /** Month/date picker — "Choose the date" v2 (Figma 4129:23861). */
@@ -102,8 +100,6 @@ export type RootStackParamList = {
     message: string;
     cashbackId?: number;
   };
-  /** Live claims list (3 tabs) — the single consolidated list. */
-  MissingCashbackTicketStatusReview: undefined;
   /** Orders list (Figma 4049:131896). */
   OrdersList: undefined;
   /** Order detail — one screen (Figma 3834:51156 + states). `id` fetches the
