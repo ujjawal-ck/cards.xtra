@@ -21,6 +21,13 @@ export interface FitnessStoreEntry {
   source: 'health-beauty' | 'store-page';
   /** Sells many brands, so its headline rate may not apply to every brand. */
   multiBrand: boolean;
+  /**
+   * For a store with category-wise rates: matches the `details` of the rate
+   * row that covers protein and supplements (Flipkart: "Food & Nutrition",
+   * 1.5% on 27 Nov 2026, where the 3% headline is Kids' Footwear). Without a
+   * match, a tiered store gets no rupee estimate (PM review P0-02).
+   */
+  fitnessRateMatch?: RegExp;
 }
 
 /** API category that holds most fitness stores on the mini-app API. */
@@ -36,7 +43,7 @@ export const FITNESS_STORES: FitnessStoreEntry[] = [
   { slug: 'hk-vitals-coupons-perks', kind: 'wellness', name: 'HK Vitals', source: 'health-beauty', multiBrand: false },
   { slug: 'truebasics-coupons-perks', kind: 'wellness', name: 'TrueBasics', source: 'health-beauty', multiBrand: false },
   { slug: 'nutriburst-india-coupons-perks', kind: 'wellness', name: 'Nutriburst', source: 'health-beauty', multiBrand: false },
-  { slug: 'flipkart', kind: 'marketplace', name: 'Flipkart', source: 'store-page', multiBrand: true },
+  { slug: 'flipkart', kind: 'marketplace', name: 'Flipkart', source: 'store-page', multiBrand: true, fitnessRateMatch: /food\s*&\s*nutrition/i },
   { slug: 'amazon', kind: 'marketplace', name: 'Amazon', source: 'store-page', multiBrand: true },
 ];
 

@@ -6,10 +6,12 @@ import {
   mapFitnessStorePage,
   mapFitnessStore,
   sortByRate,
+  sortBySupplementRate,
 } from '../fitnessStoresMapper';
 import { FITNESS_STORES, storeEntry } from '../../data/fitnessStores';
 
 const categoryEntries = FITNESS_STORES.filter((s) => s.source === 'health-beauty');
+const categoryStores = mapFitnessCategory(category, categoryEntries);
 
 describe('fitness stores from production rows (27 Nov 2026)', () => {
   const stores = mapFitnessCategory(category, categoryEntries);
@@ -19,7 +21,7 @@ describe('fitness stores from production rows (27 Nov 2026)', () => {
   });
 
   it('uses our display names, not the API "… Perks" names', () => {
-    const mb = stores.find((s) => s.slug === 'muscleblaze-coupon-codes-perks')!;
+    const mb = categoryStores.find((s) => s.slug === 'muscleblaze-coupon-codes-perks')!;
     expect(mb.name).toBe('MuscleBlaze');
     expect(mb.rateText).toBe('7%');
     expect(mb.previousRateText).toBe('3%');
@@ -48,6 +50,32 @@ describe('store pages', () => {
     expect(fk).not.toBeNull();
     expect(fk!.name).toBe('Flipkart');
     expect(fk!.upTo).toBe(true);
+  });
+
+  it('estimates Flipkart from its Food & Nutrition rate, not the 3% headline (P0-02)', () => {
+    const fk = mapFitnessStorePage(flipkart, storeEntry('flipkart')!)!;
+    expect(fk.rateText).toBe('3%');
+    expect(fk.supplementRate).toBe(1.5);
+    expect(fk.supplementRateText).toBe('1.5%');
+    expect(fk.supplementRateCategory).toBe('Food & Nutrition');
+  });
+
+  it('gives a tiered store with no matching row no supplement rate', () => {
+    const entry = { ...storeEntry('flipkart')!, fitnessRateMatch: undefined };
+    const fk = mapFitnessStorePage(flipkart, entry)!;
+    expect(fk.supplementRate).toBeNull();
+    expect(fk.supplementRateText).toBe('');
+  });
+
+  it('uses the headline rate for a single-rate store, and ranks unknown rates last', () => {
+    const mb = categoryStores.find((s) => s.slug === 'muscleblaze-coupon-codes-perks')!;
+    expect(mb.supplementRate).toBe(mb.rate);
+    const fk = mapFitnessStorePage(flipkart, { ...storeEntry('flipkart')!, fitnessRateMatch: undefined })!;
+    const sorted = sortBySupplementRate([fk, ...categoryStores]);
+    expect(sorted[sorted.length - 1].slug).toBe('flipkart');
+    for (let i = 1; i < sorted.length - 1; i++) {
+      expect(sorted[i - 1].supplementRate!).toBeGreaterThanOrEqual(sorted[i].supplementRate!);
+    }
   });
 
   it('hides a store that pays 0% today', () => {

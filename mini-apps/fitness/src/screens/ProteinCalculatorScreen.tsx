@@ -30,7 +30,7 @@ import {
 } from '../lib/pricePerGram';
 import { formatINR } from '../lib/money';
 import { useFitnessStores } from '../query/useFitnessStores';
-import { sortByRate } from '../api/fitnessStoresMapper';
+import { sortBySupplementRate } from '../api/fitnessStoresMapper';
 import Animated from 'react-native-reanimated';
 import { useKeyboardPadding } from '../lib/useKeyboardInset';
 import { analytics, Events } from '../analytics';
@@ -107,7 +107,7 @@ export function ProteinCalculatorScreen() {
   const result = product ? priceBreakdown(price, product) : null;
   const brand = product ? BRANDS.find((b) => b.id === product.brandId) : undefined;
   const sellers = useMemo(
-    () => (brand ? sortByRate((liveStores ?? []).filter((s) => brand.soldAt.includes(s.slug))) : []),
+    () => (brand ? sortBySupplementRate((liveStores ?? []).filter((s) => brand.soldAt.includes(s.slug))) : []),
     [liveStores, brand],
   );
 
@@ -243,12 +243,25 @@ export function ProteinCalculatorScreen() {
                 Cashback on this price
               </Text>
               {sellers.map((s) => {
-                const est = s.rateUnit === 'percent' ? cashbackEstimate(price, s.rate) : s.rate;
+                // Only the rate that applies to protein counts (P0-02); a store
+                // whose supplement rate is unknown gets no rupee figure.
+                const est =
+                  s.supplementRate === null
+                    ? null
+                    : s.supplementRateUnit === 'percent'
+                      ? cashbackEstimate(price, s.supplementRate)
+                      : s.supplementRate;
+                const rateNote =
+                  s.supplementRate === null
+                    ? 'Rate varies by product. See rates'
+                    : `est., ${s.supplementRateText}${s.supplementRateCategory ? ` on ${s.supplementRateCategory}` : ''}`;
                 return (
                   <Pressable
                     key={s.slug}
                     accessibilityRole="button"
-                    accessibilityLabel={`${s.name}, about ${est !== null ? formatINR(est) : ''} back`}
+                    accessibilityLabel={
+                      est !== null ? `${s.name}, about ${formatINR(est)} back, ${rateNote}` : `${s.name}, ${rateNote}`
+                    }
                     onPress={() => navigation.navigate('Store', { slug: s.slug })}
                     style={({ pressed }) => ({
                       flexDirection: 'row',
@@ -267,7 +280,7 @@ export function ProteinCalculatorScreen() {
                     <Text variant="body14SemiBold" color={colors.cashback.default}>
                       {est !== null ? `+ about ${formatINR(est)} back` : ''}
                       <Text variant="body12Regular" color={colors.text.tertiary}>
-                        {' '}({s.upTo ? 'up to ' : ''}{s.rateText})
+                        {est !== null ? ` (${rateNote})` : rateNote}
                       </Text>
                     </Text>
                   </Pressable>

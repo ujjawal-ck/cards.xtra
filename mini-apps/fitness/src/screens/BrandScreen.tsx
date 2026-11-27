@@ -19,7 +19,7 @@ import { Header, ScreenState } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { colors, spacing, radius, borderWidth } from '../tokens';
 import { useFitnessStores } from '../query/useFitnessStores';
-import { sortByRate } from '../api/fitnessStoresMapper';
+import { sortBySupplementRate } from '../api/fitnessStoresMapper';
 import { storeEntry } from '../data/fitnessStores';
 import { BRANDS } from '../data/catalog/brands';
 import { PRODUCTS } from '../data/catalog/products';
@@ -45,7 +45,7 @@ export function BrandScreen() {
 
   const stores = useMemo(() => {
     if (!brand) return [];
-    return sortByRate((data ?? []).filter((s) => brand.soldAt.includes(s.slug)));
+    return sortBySupplementRate((data ?? []).filter((s) => brand.soldAt.includes(s.slug)));
   }, [data, brand]);
   const products = useMemo(() => PRODUCTS.filter((p) => p.brandId === brand?.id), [brand]);
 
