@@ -45,7 +45,8 @@ export type RootStackParamList = {
   Notifications: undefined;
   /** "We're here to help!" landing reached from the Profile "Get Help" row
    *  (Figma 3632:194974). */
-  GetHelp: undefined;
+  /** Help: FAQs + email. `orderId` when opened from an order (Need help). */
+  GetHelp: { orderId?: string } | undefined;
   /** Withdrawals in progress / checking (Figma 79:4390, P0-09). */
   Withdrawals: undefined;
   /** Withdraw flow (nested native stack) — entry from Earnings. The stack

@@ -124,7 +124,7 @@ export function OrdersDetail() {
                 size={36}
                 icon="trailing"
                 iconName="headset-outline"
-                onPress={() => navigation.navigate('GetHelp')}
+                onPress={() => navigation.navigate('GetHelp', { orderId: data.orderId !== '—' ? data.orderId : undefined })}
                 style={{ width: HELP_BTN_W }}
               />
             </View>

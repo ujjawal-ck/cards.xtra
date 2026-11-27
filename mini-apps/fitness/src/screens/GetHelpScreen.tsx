@@ -1,296 +1,203 @@
 /**
- * GetHelpScreen — "We're here to help!" landing (Figma 3632:194974).
- *
- * Reached from the Profile page's "Get Help" row. Layout (single column on a
- * background.muted page):
- *   1. Cobalt hero masthead — a full-bleed Figma export (gradient + headset
- *      illustration + baked "We're here to help!" heading, node 6308:31058),
- *      edge-to-edge with rounded bottom corners (radius 2xl = 24) and a
- *      floating white circular back button overlaid top-left.
- *   2. A 2-column grid of tappable help-topic cards (white, radius.sm,
- *      Shadow/Light/XS, padH 16 / padV 24): icon (24) above a Body/14/SemiBold
- *      label, left-aligned. Five cards → rows of 2, the last sitting alone at
- *      an explicit half width (matches a paired card exactly).
- *
- * The heading is part of the hero art (baked into the Figma image); swap to
- * live <Text> later if it needs localising. Card destinations: "Missing
- * Cashback or Rewards" routes into the existing missing-cashback flow; the
- * others are no-ops for now (their target screens aren't in scope yet).
+ * GetHelpScreen — "Get help" (Figma help/landing 45:15840, spec §3.9,
+ * P2-07). "We're here to help" · 6 common questions as accordions (one open
+ * at a time) · "How GainKaro works" · "Still need help?" with "Email us"
+ * (prefilled with app version, and the order ID when opened from an order).
+ * No phone dialer: help is FAQs + email.
  */
-import React, { useRef, useState } from 'react';
-import {
-  View,
-  ScrollView,
-  ImageBackground,
-  Pressable,
-  Linking,
-  Image,
-  useWindowDimensions,
-} from 'react-native';
-import type { ImageSourcePropType } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
-import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
-import { useNavigation } from '@react-navigation/native';
+import React, { useState } from 'react';
+import { View, ScrollView, Pressable, Image } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text, Icon } from '../atoms';
-import type { IconName } from '../atoms';
-import {
-  colors,
-  spacing,
-  radius,
-  borderWidth,
-  iconSize,
-  elevation,
-} from '../tokens';
-import { images } from '../assets/images';
-import { haptics } from '../lib/haptics';
-import { useAuth } from '../auth/AuthContext';
-import { analytics, Events } from '../analytics';
+import { Text, Icon, Button } from '../atoms';
+import { Header } from '../organisms';
+import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
+import { colors, spacing, radius, iconSize, elevation, layout, mediaSize } from '../tokens';
+import { stateArt } from '../assets/images/states';
+import { SUPPORT_EMAIL } from '../config/support';
+import { dialog } from '../lib/dialog';
+import { emailSupport } from '../lib/support';
+import { play } from '../lib/haptics';
 import type { RootStackParamList } from '../navigation/types';
-import { HowItWorksSheet } from '../organisms';
-import type { HowItWorksSheetRef } from '../organisms';
-import { SUPPORT_PHONE_URL } from '../config/support';
 
-type Nav = NativeStackNavigationProp<RootStackParamList, 'GetHelp'>;
+type Nav = NativeStackNavigationProp<RootStackParamList>;
+type Rt = RouteProp<RootStackParamList, 'GetHelp'>;
 
-// Hero aspect ratio = the exported PNG's intrinsic 1454 × 1082 (≈1.343), so
-// the masthead keeps the Figma proportions at any device width.
-const MASTHEAD_ASPECT = 1454 / 1082;
-// Back button — 40-px white circle (Figma I6308:31061;3034:222).
-const BACK_BTN = 40;
-// Grid metrics — 16-px page gutters, 8-px gap between the two columns.
-const GRID_PAD = 16; // spacing[16]
-const GRID_GAP = 8; // spacing[8]
+const FAQS: { q: string; a: string }[] = [
+  {
+    q: 'When does my cashback track?',
+    a: 'Your order shows as pending within 72 hours of shopping through Shop & Earn. Finish the order in the same browser tab.',
+  },
+  {
+    q: 'Why is my cashback pending?',
+    a: 'Stores confirm cashback after their return period. Each pending order shows its expected date in My orders.',
+  },
+  {
+    q: 'How do I withdraw?',
+    a: 'Go to Earnings and tap Withdraw. Cashback goes to UPI or a gift card, rewards to a gift card. Usually paid within 72 hours.',
+  },
+  { q: 'What is the minimum withdrawal?', a: '₹250 of confirmed cashback and rewards together.' },
+  {
+    q: 'My order didn’t track. What now?',
+    a: 'If it’s been 72 hours, raise a missing cashback claim from Earnings. We reply within 8 to 10 working days.',
+  },
+  { q: 'I can’t log in', a: 'Check your mobile number and use the latest OTP. Still stuck? Email us below.' },
+];
 
-interface HelpTopic {
-  icon: IconName;
-  /** Raster art shown instead of the icon (the app-logo tile). */
-  image?: ImageSourcePropType;
-  label: string;
-  onPress?: () => void;
-}
+const HOW_IT_WORKS: [string, string][] = [
+  ['Tap Shop & Earn and buy on the store’s website as usual', ''],
+  ['Your order shows as pending once the store reports it', 'Usually within 72 hours'],
+  ['The store confirms your cashback after its return period', 'Each store page shows how long this takes'],
+  ['Withdraw confirmed cashback to UPI or an Amazon or Flipkart gift card', 'From the Earnings tab'],
+];
 
 export function GetHelpScreen() {
   const navigation = useNavigation<Nav>();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { params } = useRoute<Rt>();
+  const orderId = params?.orderId;
+  const [open, setOpen] = useState<number | null>(0);
 
-  // Fixed column width so a lone trailing card is identical to a paired one.
-  // A flex:1 card + flex:1 spacer can drift on the odd row; computing the
-  // exact half-width (page minus gutters minus the single inter-column gap,
-  // halved) pins every card — paired or alone — to the same size.
-  const cardWidth = (width - GRID_PAD * 2 - GRID_GAP) / 2;
-  const howItWorksRef = useRef<HowItWorksSheetRef>(null);
-
-  // Once the cobalt hero scrolls away, back the status bar with the page
-  // colour and switch to dark icons — light icons over the white cards were
-  // unreadable, and content slid under them.
-  const heroHeight = width / MASTHEAD_ASPECT;
-  const [pastHero, setPastHero] = useState(false);
-
-  // Five help topics — icons use tintable outline glyphs (the desc-* /
-  // nav-* icons bake multi-colour art that ignores the tint). Every tile now
-  // leads somewhere: four of five used to do nothing on tap.
-  const { status } = useAuth();
-  const callSupport = () => Linking.openURL(SUPPORT_PHONE_URL).catch(() => undefined);
-  const topics: HelpTopic[] = [
-    {
-      // Figma 3632:194976 glyphs: app-logo tile, cash note, ticket, ₹,
-      // user-off (were sparkle / piggy bank / clipboard / wallet / phone-off;
-      // the sparkle baked a blue fill — the only coloured icon).
-      icon: 'feat-sparkle-outline',
-      image: images.help.appLogo,
-      label: 'How GainKaro Works?',
-      onPress: () => howItWorksRef.current?.present(),
-    },
-    {
-      icon: 'help-cash-outline',
-      label: 'Your Cashback',
-      onPress: () => navigation.navigate('MainTabs', { screen: 'Earnings' }),
-    },
-    {
-      icon: 'help-ticket-outline',
-      label: 'Missing Cashback or Rewards',
-      // Claims need the account's store visits; a guest would be told
-      // "no visits found", so they log in first.
-      onPress: () =>
-        status === 'unauthenticated'
-          ? navigation.navigate('Onboarding', { login: true })
-          : navigation.navigate('MissingCashbackHelp'),
-    },
-    // No self-serve content for these yet — connect to support directly.
-    { icon: 'help-rupee-outline', label: 'Payment related', onPress: callSupport },
-    { icon: 'help-user-off-outline', label: 'Unable to Login?', onPress: callSupport },
-  ];
-
-  // Chunk into rows of 2 (the trailing odd card keeps half width via a spacer).
-  const rows: HelpTopic[][] = [];
-  for (let i = 0; i < topics.length; i += 2) rows.push(topics.slice(i, i + 2));
-
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.background.muted }}>
-      {/* Light status-bar icons over the cobalt hero; dark once it's gone. */}
-      <StatusBar style={pastHero ? 'dark' : 'light'} />
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        scrollEventThrottle={16}
-        onScroll={(e) => {
-          const next = e.nativeEvent.contentOffset.y > heroHeight - insets.top;
-          if (next !== pastHero) setPastHero(next);
-        }}
-        contentContainerStyle={{
-          gap: spacing[24],
-          paddingBottom: insets.bottom + spacing[24],
-        }}
-      >
-        {/* 1. Cobalt hero — full-bleed, rounded bottom, floating back button. */}
-        <ImageBackground
-          source={images.help.masthead}
-          resizeMode="cover"
-          style={{ width: '100%', aspectRatio: MASTHEAD_ASPECT }}
-          imageStyle={{
-            borderBottomLeftRadius: radius['2xl'],
-            borderBottomRightRadius: radius['2xl'],
-          }}
-        >
-          {/* Back button is pinned outside the ScrollView (below) so it never
-              scrolls up under the status bar. */}
-        </ImageBackground>
-
-        {/* 2. Help-topic grid — 2 columns, rows of 2. Each card carries an
-            explicit half-width so the lone trailing card matches a paired one. */}
-        <View style={{ paddingHorizontal: spacing[16], gap: spacing[8] }}>
-          {rows.map((row, ri) => (
-            <View
-              key={ri}
-              style={{ flexDirection: 'row', alignItems: 'stretch', gap: spacing[8] }}
-            >
-              {row.map((topic) => (
-                <HelpCard key={topic.label} topic={topic} width={cardWidth} />
-              ))}
+  const showHowItWorks = () =>
+    dialog.show({
+      type: 'single',
+      haptic: 'light',
+      title: 'How GainKaro works',
+      content: (
+        <View style={{ gap: spacing[12] }}>
+          {HOW_IT_WORKS.map(([t, sub], i) => (
+            <View key={t} style={{ flexDirection: 'row', gap: spacing[12] }}>
+              <View
+                style={{
+                  width: spacing[24],
+                  height: spacing[24],
+                  borderRadius: radius.full,
+                  backgroundColor: colors.background.emphasis,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text variant="body12SemiBold" color={colors.action.tertiary.text}>
+                  {i + 1}
+                </Text>
+              </View>
+              <View style={{ flex: 1, gap: spacing[2] }}>
+                <Text variant="body14SemiBold" color={colors.text.primary}>
+                  {t}
+                </Text>
+                {sub ? (
+                  <Text variant="body12Regular" color={colors.text.secondary}>
+                    {sub}
+                  </Text>
+                ) : null}
+              </View>
             </View>
           ))}
         </View>
-      </ScrollView>
+      ),
+      primaryLabel: 'Got it',
+    });
 
-      <View
-        pointerEvents="box-none"
-        style={{
-          position: 'absolute',
-          top: insets.top + spacing[4],
-          left: spacing[16],
-        }}
-      >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              hitSlop={spacing[8]}
-              onPress={() => {
-                haptics.impact('light');
-                navigation.goBack();
-              }}
-              style={({ pressed }) => [
-                {
-                  width: BACK_BTN,
-                  height: BACK_BTN,
-                  borderRadius: radius.full,
-                  backgroundColor: colors.surface.default,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: pressed ? 0.9 : 1,
-                },
-                elevation.light.md,
-              ]}
-            >
-              <BackArrowGlyph size={iconSize[24]} color={colors.text.primary} />
-            </Pressable>
+  const email = () =>
+    void emailSupport({ orderId }).then((ok) => {
+      if (!ok) {
+        dialog.show({
+          type: 'single',
+          media: 'error',
+          title: 'Couldn’t open your email app',
+          body: `Email ${SUPPORT_EMAIL} and we’ll help.`,
+          primaryLabel: 'Got it',
+        });
+      }
+    });
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background.muted }}>
+      <StatusBar style="dark" />
+      <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1 }}>
+        <Header leading="back" title={orderId ? 'Help with this order' : 'Get help'} onLeadingPress={() => navigation.goBack()} />
+        <ScrollView contentContainerStyle={{ padding: spacing[16], gap: spacing[16], paddingBottom: layout.bottomNavInset }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing[16],
+              padding: spacing[16],
+              borderRadius: radius.xl,
+              backgroundColor: colors.background.emphasis,
+            }}
+          >
+            <View style={{ flex: 1, gap: spacing[4] }}>
+              <Text variant="heading22Bold" color={colors.text.primary} accessibilityRole="header">
+                We’re here to help
+              </Text>
+              <Text variant="body14Regular" color={colors.text.secondary}>
+                {orderId ? `About order ${orderId}. Start with the answers below.` : 'Most answers are right here.'}
+              </Text>
+            </View>
+            <Image source={stateArt.empty} style={{ width: mediaSize[64], height: mediaSize[64] }} resizeMode="contain" />
           </View>
 
-      {/* Status-bar backing, shown once the hero has scrolled away. */}
-      {pastHero ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: insets.top,
-            backgroundColor: colors.background.muted,
-          }}
-        />
-      ) : null}
+          <Text variant="heading18SemiBold" color={colors.text.primary} accessibilityRole="header">
+            Common questions
+          </Text>
+          <View style={{ borderRadius: radius.xl, backgroundColor: colors.surface.default, ...elevation.light.sm }}>
+            {FAQS.map((f, i) => {
+              const expanded = open === i;
+              return (
+                <View key={f.q} style={i > 0 ? { borderTopWidth: 1, borderTopColor: colors.border.subtle3 } : undefined}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded }}
+                    onPress={() => {
+                      play('filterSelect');
+                      setOpen(expanded ? null : i);
+                    }}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[12], padding: spacing[16] }}
+                  >
+                    <Text variant="body16Medium" color={colors.text.primary} style={{ flex: 1 }}>
+                      {f.q}
+                    </Text>
+                    <Icon
+                      name="chevron-down"
+                      size={iconSize[20]}
+                      color={colors.icon.features}
+                      style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
+                    />
+                  </Pressable>
+                  {expanded ? (
+                    <Text
+                      variant="body14Regular"
+                      color={colors.text.secondary}
+                      style={{ paddingHorizontal: spacing[16], paddingBottom: spacing[16] }}
+                    >
+                      {f.a}
+                    </Text>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
 
-      <HowItWorksSheet ref={howItWorksRef} title="How GainKaro works" />
+          <Pressable accessibilityRole="link" onPress={showHowItWorks} hitSlop={spacing[12]}>
+            <Text variant="body14SemiBold" color={colors.action.tertiary.text}>
+              How GainKaro works
+            </Text>
+          </Pressable>
+
+          <View style={{ padding: spacing[16], gap: spacing[12], borderRadius: radius.lg, backgroundColor: colors.surface.sunken }}>
+            <Text variant="body16SemiBold" color={colors.text.primary}>
+              Still need help?
+            </Text>
+            <Text variant="body14Regular" color={colors.text.secondary}>
+              Email {SUPPORT_EMAIL}. We add your app version so we can help faster.
+            </Text>
+            <Button label="Email us" variant="solid" tone="main" size={44} fullWidth onPress={email} />
+          </View>
+        </ScrollView>
+      </SafeAreaView>
     </View>
-  );
-}
-
-function HelpCard({ topic, width }: { topic: HelpTopic; width: number }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={topic.label}
-      onPress={() => {
-        haptics.impact('light');
-        analytics.track(Events.HELP_TOPIC_SELECT, { topic: topic.label });
-        topic.onPress?.();
-      }}
-      style={({ pressed }) => [
-        {
-          width,
-          backgroundColor: colors.background.default,
-          borderRadius: radius.sm,
-          paddingHorizontal: spacing[16],
-          paddingVertical: spacing[24],
-          gap: spacing[12],
-          alignItems: 'flex-start',
-          opacity: pressed ? 0.9 : 1,
-        },
-        elevation.light.xs,
-      ]}
-    >
-      {topic.image ? (
-        <Image
-          source={topic.image}
-          style={{ width: iconSize[24], height: iconSize[24], borderRadius: radius.xs }}
-          resizeMode="contain"
-        />
-      ) : (
-        <Icon name={topic.icon} size={iconSize[24]} color={colors.text.primary} />
-      )}
-      <Text variant="body14SemiBold" color={colors.text.primary}>
-        {topic.label}
-      </Text>
-    </Pressable>
-  );
-}
-
-/**
- * Thin left-pointing back arrow — same 32-unit-viewBox glyph the Header
- * organism draws (no backarrow SVG ships in src/assets/icons), so the
- * 1.5-px stroke renders true at the rendered size.
- */
-function BackArrowGlyph({ size, color }: { size: number; color: string }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 32 32" fill="none">
-      <Path
-        d="M4 16 L28 16"
-        stroke={color}
-        strokeWidth={borderWidth.thick}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <Path
-        d="M12 8 L4 16 L12 24"
-        stroke={color}
-        strokeWidth={borderWidth.thick}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
   );
 }

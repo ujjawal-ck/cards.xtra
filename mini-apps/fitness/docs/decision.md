@@ -2,6 +2,9 @@
 
 Newest first. Each entry: what we decided, and why.
 
+## F11. Delete account is a request to CashKaro support, by email (27 Nov 2026)
+Play requires an in-app deletion path (PM P0-07) and CashKaro has no delete endpoint. The user chose "request via support". Profile → Delete account → a destructive confirm that says what is lost (history, claims, the confirmed + pending balance) → the phone's email app opens with the request to the support inbox written → "Send the email to finish" → logged out. The app never claims the request was sent, since it can't see the email go. `lib/support.ts` `requestAccountDeletion` is the one place to swap in an API call when CashKaro adds one. **Needs from CashKaro:** the deletion timeframe and whether a ticket API exists (spec §5.2).
+
 ## F10. Home is product-first, built to the Figma file (27 Nov 2026)
 The user reviewed the store-directory Home on a Pixel 7 Pro and rejected it. Home now follows Figma `o8xUCUVFEovY4X9hNxTAkc` frame home/default (39:2) and the spec `gainkaro-figma-vs-app.md` §3.1: Saffron masthead with a hero image, search, "How cashback works" for guests, earnings strip for signed-in users, Shop by category, Popular protein and Creatine from the catalogue, tools, brands. Rules kept from the PM review: no prices (₹ per gram only after the user types a price), cashback lines only from live rates at the supplement rate, never "No stores" or ₹0 while loading or offline. Category chips show only categories that have products (Pre-workout and Omega-3 are drawn but the catalogue has none yet).
 

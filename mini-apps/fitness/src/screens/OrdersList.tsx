@@ -320,7 +320,7 @@ export function OrdersList() {
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1 }}>
         <Header
           leading="back"
-          title="My Order Details"
+          title="My orders"
           onLeadingPress={() => navigation.goBack()}
         />
 
@@ -387,7 +387,7 @@ export function OrdersList() {
               onPress={() => openFilters('status')}
             />
             <Chip
-              label="Brand"
+              label="Store"
               count={brandCount > 0 ? brandCount : undefined}
               trailingIcon="chevron-down"
               style={{ paddingRight: spacing[6] }}
@@ -424,7 +424,9 @@ export function OrdersList() {
               <ScreenState
                 image={images.screenstate.appOrders}
                 title="No orders yet"
-                body="Shop via GainKaro and your orders will show up here."
+                body="Orders show here within 72 hours of shopping through GainKaro."
+                actionLabel="Browse stores"
+                onAction={() => navigation.navigate('MainTabs', { screen: 'Home' })}
               />
             )
           ) : (

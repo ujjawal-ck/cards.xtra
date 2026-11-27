@@ -7,7 +7,7 @@
  *   - <ListRow type="menu-option">  (molecule, ×8 across three lists)
  *   - <Divider style="solid">       (atom, separators between rows)
  *   - <Button variant="destructive">  red pill Logout trigger (atom) —
- *     opens the LogoutConfirmSheet rather than signing out directly.
+ *     opens the log-out Dialog rather than signing out directly.
  *
  * Navigation note: src/navigation/TabNavigator.tsx already wires
  * ProfileScreen to the Profile tab and floats the BottomNav via its
@@ -15,7 +15,7 @@
  * pattern as Earnings / Offers).
  */
 import React, { useRef } from 'react';
-import { View, ScrollView, Pressable, Linking } from 'react-native';
+import { View, ScrollView, Pressable } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useNavigation, useScrollToTop } from '@react-navigation/native';
@@ -25,8 +25,7 @@ import type { CompositeNavigationProp } from '@react-navigation/native';
 
 import { Text, Divider, Icon } from '../atoms';
 import { ListRow } from '../molecules';
-import { Masthead, LogoutConfirmSheet, StaggeredEntrance, GuestPrompt } from '../organisms';
-import type { LogoutConfirmSheetRef } from '../organisms';
+import { Masthead, StaggeredEntrance, GuestPrompt } from '../organisms';
 import {
   colors,
   spacing,
@@ -36,12 +35,15 @@ import {
   iconSize,
 } from '../tokens';
 import { useProfile } from '../query/useProfile';
+import { useEarnings } from '../query/useEarnings';
+import { dialog } from '../lib/dialog';
+import { emailSupport, requestAccountDeletion } from '../lib/support';
 import { useAuth } from '../auth/AuthContext';
 import { analytics, Events } from '../analytics';
 import { nameInitials } from '../lib/nameInitials';
 import type { RootStackParamList, TabParamList } from '../navigation/types';
 import { useWithdrawGate } from './withdraw/useWithdrawGate';
-import { SUPPORT_PHONE_URL } from '../config/support';
+import { SUPPORT_EMAIL } from '../config/support';
 import { maskEmail, maskMobileShort } from '../lib/mask';
 import { useFloatingNavClearance } from '../navigation/floatingNav';
 
@@ -61,12 +63,12 @@ export function ProfileScreen() {
   useScrollToTop(scrollRef);
   const navigation = useNavigation<Nav>();
   const { data: profile } = useProfile();
+  const { data: earnings } = useEarnings();
   const { signOut, displayName, status } = useAuth();
   // Login is optional: signed out, the account card and account-only rows
   // (earnings, withdraw, missing cashback, logout) give way to a login prompt;
   // help, call, review and privacy still work.
   const signedOut = status === 'unauthenticated';
-  const logoutSheetRef = useRef<LogoutConfirmSheetRef>(null);
   const insets = useSafeAreaInsets();
 
   // Same entry check as Earnings' Withdraw button (₹0 / payout settling).
@@ -107,6 +109,55 @@ export function ProfileScreen() {
       ?.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
   };
 
+  // Log out (Figma 45:15644): a Dialog, not a bespoke sheet.
+  const confirmLogout = () =>
+    dialog.show({
+      type: 'dual',
+      title: 'Log out?',
+      body: 'You’ll need your phone number and an OTP to log in again. Your earnings stay safe.',
+      secondaryLabel: 'Cancel',
+      primaryLabel: 'Log out',
+      onPrimary: () => void handleLogout(),
+    });
+
+  // Delete account (P0-07, user decision: request via CashKaro support).
+  const confirmDelete = () => {
+    const balance =
+      earnings && earnings.withdrawableKnown && earnings.pendingTotal !== '—'
+        ? `Your ${earnings.combined} confirmed and ${earnings.pendingTotal} pending cashback is lost`
+        : 'Any cashback balance is lost';
+    dialog.show({
+      type: 'destructive',
+      media: 'alert',
+      haptic: 'none',
+      title: 'Delete your account?',
+      body: `This deletes your CashKaro account, order history and missing cashback claims. ${balance} and can’t be withdrawn later. CashKaro’s support team completes the deletion.`,
+      secondaryLabel: 'Cancel',
+      primaryLabel: 'Request deletion',
+      onPrimary: () => {
+        void requestAccountDeletion(mobile || undefined).then((opened) => {
+          if (!opened) {
+            dialog.show({
+              type: 'single',
+              media: 'error',
+              title: 'Couldn’t open your email app',
+              body: `Email ${SUPPORT_EMAIL} from your registered email with the subject “Delete my CashKaro account”.`,
+              primaryLabel: 'Got it',
+            });
+            return;
+          }
+          dialog.show({
+            type: 'single',
+            title: 'Send the email to finish',
+            body: 'Your email app has the request ready. Once you send it, CashKaro’s support team deletes your account and replies by email. We’ll log you out now.',
+            primaryLabel: 'Got it',
+            onPrimary: () => void handleLogout(),
+          });
+        });
+      },
+    });
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background.muted }}>
       <StatusBar style="dark" />
@@ -131,7 +182,7 @@ export function ProfileScreen() {
               <GuestPrompt
                 icon="feat-rewards-outline"
                 title="Your CashKaro account"
-                body="Log in to see your earnings, withdraw cashback and raise missing-cashback claims."
+                body="Log in to see your cashback and withdraw it to UPI or a gift card. New here? The same OTP creates your CashKaro account."
                 onLogin={() => {
                   analytics.track(Events.LOGIN_PROMPT_TAP, { source: 'profile' });
                   navigation.navigate('Onboarding', { login: true });
@@ -168,14 +219,14 @@ export function ProfileScreen() {
               <ListRow
                 type="menu-option"
                 icon="feat-savings-outline"
-                title="My Earnings"
+                title="My earnings"
                 onPress={onMenu('earnings', () => navigation.navigate('Earnings'))}
               />
               <Divider style="solid" />
               <ListRow
                 type="menu-option"
                 icon="wallet-outline"
-                title="Withdraw Cashback"
+                title="Withdraw cashback"
                 onPress={onMenu('withdraw', startWithdraw)}
               />
               {/* "Payment History" row intentionally hidden: the
@@ -190,7 +241,7 @@ export function ProfileScreen() {
               <ListRow
                 type="menu-option"
                 icon="clipboard-search-outline"
-                title="Missing Cashback"
+                title="Missing cashback"
                 onPress={onMenu('missing_cashback', () =>
                   navigation.navigate('MissingCashbackDidYouShop', { backTo: 'back' })
                 )}
@@ -218,15 +269,15 @@ export function ProfileScreen() {
                 type="menu-option"
                 // Figma 4448:23859: chat bubble (was a headset).
                 icon="chat-outline"
-                title="Get Help"
+                title="Get help"
                 onPress={onMenu('get_help', () => navigation.navigate('GetHelp'))}
               />
               <Divider style="solid" />
               <ListRow
                 type="menu-option"
-                icon="phone-outline"
-                title="Call Us"
-                onPress={onMenu('call_us', () => Linking.openURL(SUPPORT_PHONE_URL))}
+                icon="message-outline"
+                title="Email us"
+                onPress={onMenu('email_us', () => void emailSupport({ maskedPhone: mobile || undefined }))}
               />
               {/* "Review Us" hidden: its screen shows made-up reviews and a
                   made-up "7,338 and counting" counter, and Write Review
@@ -252,9 +303,20 @@ export function ProfileScreen() {
                 // Figma 4448:23861 lock glyph — outline + tintable like every
                 // other menu icon (desc-approve baked a green filled badge).
                 icon="lock-outline"
-                title="Privacy Policy"
+                title="Privacy policy"
                 onPress={onMenu('privacy_policy', () => navigation.navigate('PrivacyPolicy'))}
               />
+              {signedOut ? null : (
+                <>
+                  <Divider style="solid" />
+                  <ListRow
+                    type="menu-option"
+                    icon="help-user-off-outline"
+                    title="Delete account"
+                    onPress={onMenu('delete_account', confirmDelete)}
+                  />
+                </>
+              )}
             </View>
           </View>
 
@@ -266,7 +328,7 @@ export function ProfileScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Logout"
-              onPress={() => logoutSheetRef.current?.present()}
+              onPress={confirmLogout}
               hitSlop={spacing[8]}
               style={({ pressed }) => ({
                 alignSelf: 'flex-start',
@@ -309,7 +371,7 @@ export function ProfileScreen() {
       />
 
       {/* Logout confirmation — opened by the Logout row; "Yes" signs out. */}
-      <LogoutConfirmSheet ref={logoutSheetRef} onConfirm={handleLogout} />
+
 
       {/* Withdraw gate sheets (₹0 / payout settling) — from useWithdrawGate. */}
       {gateSheets}
