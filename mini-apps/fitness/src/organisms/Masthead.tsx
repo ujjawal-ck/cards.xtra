@@ -843,8 +843,9 @@ const CASHBACK_STATUS_BG: Record<StatusBadgeStatus, string> = {
 };
 
 function CashbackStatusMasthead({
-  amount = '₹0',
-  brandLogo = images.stores.amazon2,
+  amount = '—',
+  // No logo → BrandLogo's neutral tile; never another store's logo.
+  brandLogo,
   statusLabel,
   expectedText = '',
   tone = 'pending',

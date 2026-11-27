@@ -107,11 +107,9 @@ export type RootStackParamList = {
   /** Orders list (Figma 4049:131896). */
   OrdersList: undefined;
   /** Order detail — one screen (Figma 3834:51156 + states). `id` fetches the
-   *  live order via `/users/orders/:id`; `status` is the legacy demo fallback
-   *  used only when no `id` is passed. */
-  OrdersDetail:
-    | { id?: string; status?: 'pending' | 'delayed' | 'cancelled' | 'confirmed' | 'paid' }
-    | undefined;
+   *  live order via `/users/orders/:id`; without it the screen shows an
+   *  error state, never sample data. */
+  OrdersDetail: { id?: string } | undefined;
   /** Privacy Policy page reached from Profile → Privacy Policy (Figma
    *  3685:197516). Includes the Play-Store-required Usage Access disclosure. */
   PrivacyPolicy: undefined;

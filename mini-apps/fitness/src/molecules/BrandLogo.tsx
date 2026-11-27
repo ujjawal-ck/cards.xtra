@@ -41,13 +41,14 @@ import {
   ViewStyle,
 } from 'react-native';
 import { images } from '../assets/images';
-import { RemoteImage } from '../atoms';
+import { RemoteImage, Icon } from '../atoms';
 import {
   colors,
   spacing,
   radius,
   borderWidth,
   mediaSize,
+  iconSize,
 } from '../tokens';
 
 // Container + image dims — component-spec, not in any global scale.
@@ -61,7 +62,8 @@ const IMAGE_H = mediaSize[32]; // 32
 // BrandLogo — single chip
 // ----------------------------------------------------------------------------
 export interface BrandLogoProps {
-  source: ImageSourcePropType;
+  /** Logo image. Absent → a neutral cart tile (never a sample logo). */
+  source?: ImageSourcePropType;
   onPress?: () => void;
   /** A11y label (e.g. brand name). Falls back to "Brand logo". */
   accessibilityLabel?: string;
@@ -90,12 +92,16 @@ export function BrandLogo({
         style,
       ]}
     >
-      <RemoteImage
-        source={source}
-        style={{ width: IMAGE_W, height: IMAGE_H }}
-        resizeMode="contain"
-        accessibilityIgnoresInvertColors
-      />
+      {source ? (
+        <RemoteImage
+          source={source}
+          style={{ width: IMAGE_W, height: IMAGE_H }}
+          resizeMode="contain"
+          accessibilityIgnoresInvertColors
+        />
+      ) : (
+        <Icon name="cart-outline" size={iconSize[24]} color={colors.icon.features} />
+      )}
     </View>
   );
 
