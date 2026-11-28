@@ -23,6 +23,8 @@ export { BottomNav } from './BottomNav';
 export type { BottomNavProps, BottomNavTab } from './BottomNav';
 
 export { Header } from './Header';
+export { BrandRateBars } from './BrandRateBars';
+export type { BrandRateBarRow, BrandRateBarsProps } from './BrandRateBars';
 export type { HeaderProps, HeaderSurface, HeaderLeading } from './Header';
 
 export { OrderRow } from './OrderRow';

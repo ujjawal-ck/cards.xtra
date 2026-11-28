@@ -29,6 +29,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 import { Text, Icon, SkeletonBlock, RemoteImage } from '../atoms';
 import { ProductCard, PRODUCT_CARD_RAIL_W, InlineMessage } from '../molecules';
+import { BrandRateBars } from '../organisms/BrandRateBars';
+import type { BrandRateBarRow } from '../organisms/BrandRateBars';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useFloatingNavClearance } from '../navigation/floatingNav';
 import { colors, spacing, radius, borderWidth, iconSize, elevation, gradients, mediaSize, opacity, motion } from '../tokens';
@@ -41,7 +43,7 @@ import { useIsOffline } from '../lib/network';
 import { clockTime } from '../lib/clockTime';
 import { relativeDay } from '../lib/formatDate';
 import { loadClickOutLog, type ClickOutVisit } from '../lib/clickOutStore';
-import { topRateForBrand, sharedRate, sharedRateLine } from '../lib/catalogRates';
+import { topRateForBrand, sharedRate, sharedRateLine, rateText } from '../lib/catalogRates';
 import { PRODUCTS } from '../data/catalog/products';
 import { BRANDS } from '../data/catalog/brands';
 import type { Brand, Product, ProductType } from '../data/catalog/types';
@@ -463,6 +465,18 @@ export function HomeScreen() {
     };
   }, [stores]);
 
+  // One row per brand with a live percent rate, best first (max 5).
+  const brandBars = useMemo<BrandRateBarRow[]>(() => {
+    const out: BrandRateBarRow[] = [];
+    for (const b of BRANDS) {
+      const rate = topRateForBrand(b, stores);
+      if (!rate || rate.unit !== 'percent') continue;
+      const storeName = stores?.find((s) => s.slug === rate.storeSlug)?.name ?? '';
+      out.push({ brandId: b.id, brandName: b.name, storeName, rate, rateText: rateText(rate) });
+    }
+    return out.sort((a, b) => b.rate.value - a.rate.value).slice(0, 5);
+  }, [stores]);
+
   const proteinRail = useMemo(
     () =>
       PRODUCTS.filter((p) => p.type !== 'creatine')
@@ -554,10 +568,10 @@ export function HomeScreen() {
           </View>
           <View style={{ paddingHorizontal: spacing[16], paddingTop: spacing[16], gap: spacing[6] }}>
             <Text variant="heading28Bold" color={colors.text.primary}>
-              More protein for every rupee
+              Same brand. Different cashback.
             </Text>
             <Text variant="body14Regular" color={colors.text.primary}>
-              Compare {PRODUCTS.length} tubs by ₹ per gram and earn cashback wherever you buy
+              See which store pays most for your brand, before you buy
             </Text>
           </View>
           <View style={{ height: HERO_H, marginTop: spacing[8] }}>
@@ -621,6 +635,9 @@ export function HomeScreen() {
         ) : null}
 
         {ratesMessage}
+
+        {/* 3b. Best cashback by brand: live rate at the best store, shared scale */}
+        <BrandRateBars rows={brandBars} onPressBrand={(id) => navigation.navigate('Brand', { brandId: id })} />
 
         {/* 4. Shop by category */}
         <View style={{ backgroundColor: colors.background.emphasis, paddingVertical: spacing[16], gap: spacing[12] }}>
