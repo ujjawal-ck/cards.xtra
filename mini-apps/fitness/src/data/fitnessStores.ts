@@ -36,6 +36,14 @@ export interface FitnessStoreEntry {
    * estimate: the row says "see rates" instead.
    */
   paysOnlyOnBrands?: string[];
+  /**
+   * The store's headline rate is for its own brands only (Hyugalife: "9% on
+   * Hyuga brand products"). Other brands earn a different rate that the API
+   * does not return, so we show no rate for them, only "cashback applies".
+   */
+  headlineOwnBrandsOnly?: boolean;
+  /** Brands the store pays 0 % on (Hyugalife: Optimum Nutrition, BSN, Isopure). */
+  zeroOnBrands?: string[];
   brandRuleSource?: string;
   brandRuleCheckedOn?: string;
 }
@@ -57,7 +65,19 @@ export const FITNESS_STORES: FitnessStoreEntry[] = [
     brandRuleSource: 'https://cashkaro.com/stores/nutrabay-coupon-codes',
     brandRuleCheckedOn: '2026-11-29',
   },
-  { slug: 'hyugalife-coupons-perks', kind: 'supplements', name: 'Hyugalife', source: 'health-beauty', multiBrand: true },
+  {
+    slug: 'hyugalife-coupons-perks',
+    kind: 'supplements',
+    name: 'Hyugalife',
+    source: 'health-beauty',
+    multiBrand: true,
+    // Store page, checked 29 Nov 2026: "9% on Hyuga brand products, 7% on other
+    // brands (excluding Optimum Nutrition, BSN and Isopure), 0% on those three".
+    headlineOwnBrandsOnly: true,
+    zeroOnBrands: ['optimum-nutrition', 'isopure'],
+    brandRuleSource: 'https://cashkaro.com/stores/hyugalife-coupons',
+    brandRuleCheckedOn: '2026-11-29',
+  },
   { slug: 'healthkart-perks', kind: 'supplements', name: 'HealthKart', source: 'health-beauty', multiBrand: true },
   { slug: 'muscletech-coupon-perks', kind: 'supplements', name: 'MuscleTech', source: 'health-beauty', multiBrand: false },
   { slug: 'fuel-one-coupons-perks', kind: 'supplements', name: 'Fuel One', source: 'health-beauty', multiBrand: false },

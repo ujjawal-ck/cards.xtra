@@ -17,7 +17,8 @@ test('every seller appears, sorted by supplement rate; Flipkart at 1.5% on Food 
   const rows = buildSellerRows(on, stores, null);
   expect(rows.map((r) => r.slug).sort()).toEqual([...on.soldAt].sort());
   // Nutrabay sells ON but pays 0 % on other brands: it is never a cashback seller for ON.
-  expect(rows.map((r) => r.rate)).toEqual([9, 2, 1.5, null]);
+  // Hyugalife pays 0% on Optimum Nutrition too, so only HealthKart (2%) and Flipkart (1.5%) count.
+  expect(rows.map((r) => r.rate)).toEqual([2, 1.5, null, null]);
   expect(rows[rows.length - 1]).toMatchObject({
     slug: 'nutrabay-coupon-codes-perks',
     status: 'no-cashback',
@@ -31,7 +32,7 @@ test('every seller appears, sorted by supplement rate; Flipkart at 1.5% on Food 
 
 test('estimates appear only with a typed price, rounded down to the rupee', () => {
   const rows = buildSellerRows(on, stores, 6999);
-  expect(rows[0].estimate).toBe(629); // 9% of ₹6,999 = ₹629.91
+  expect(rows[0].estimate).toBe(139); // HealthKart 2% of ₹6,999 = ₹139.98
   expect(rows.find((r) => r.slug === 'flipkart')!.estimate).toBe(104); // 1.5% = ₹104.985
 });
 
@@ -39,6 +40,15 @@ test('Nutrabay brand at Nutrabay: cashback store, but no single rate or ₹ figu
   const nb = BRANDS.find((b) => b.id === 'nutrabay')!;
   const row = buildSellerRows(nb, stores, 2000).find((r) => r.slug === 'nutrabay-coupon-codes-perks')!;
   expect(row).toMatchObject({ status: 'rate-unknown', estimate: null });
+});
+
+test('Hyugalife: 0% on ON and Isopure, own-brand headline only for others', () => {
+  const hy = 'hyugalife-coupons-perks';
+  const onRow = buildSellerRows(on, stores, 5000).find((r) => r.slug === hy)!;
+  expect(onRow).toMatchObject({ status: 'no-cashback', note: 'Hyugalife pays 0% cashback on Optimum Nutrition' });
+  const mt = BRANDS.find((b) => b.id === 'avvatar')!;
+  const other = buildSellerRows(mt, stores, 5000).find((r) => r.slug === hy)!;
+  expect(other).toMatchObject({ status: 'rate-unknown', estimate: null, offerLine: 'Cashback on Hyugalife' });
 });
 
 test('a seller the API does not return is "no cashback", listed last', () => {

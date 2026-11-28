@@ -24,7 +24,8 @@ export function topRateForBrand(brand: Brand | undefined, stores: FitnessStore[]
   for (const s of stores) {
     if (!brand.soldAt.includes(s.slug) || s.supplementRate === null) continue;
     // A store whose rate depends on the brand gives no single figure to show.
-    if (storeEntry(s.slug)?.paysOnlyOnBrands) continue;
+    const entry = storeEntry(s.slug);
+    if (entry?.paysOnlyOnBrands || entry?.headlineOwnBrandsOnly || entry?.zeroOnBrands?.includes(brand.id)) continue;
     // Percent beats flat (they can't be compared without a price).
     const candidate: TopRate = { value: s.supplementRate, unit: s.supplementRateUnit, storeSlug: s.slug };
     if (

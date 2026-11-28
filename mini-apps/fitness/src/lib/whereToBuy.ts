@@ -62,6 +62,34 @@ export function buildSellerRows(
         note: `${name} pays cashback only on its own brands`,
       };
     }
+    const entry = storeEntry(slug);
+    if (entry?.zeroOnBrands?.includes(brand.id)) {
+      return {
+        slug,
+        name,
+        logo: s.logo,
+        status: 'no-cashback',
+        rate: null,
+        rateUnit: s.rateUnit,
+        estimate: null,
+        note: `${name} pays 0% cashback on ${brand.name}`,
+      };
+    }
+    if (entry?.headlineOwnBrandsOnly) {
+      // Cashback applies, but the headline rate is for the store's own brands.
+      return {
+        slug,
+        name,
+        logo: s.logo,
+        status: 'rate-unknown',
+        rate: null,
+        rateUnit: s.rateUnit,
+        estimate: null,
+        note: `${name}’s headline rate is for its own brands`,
+        cashbackUrl: s.cashbackUrl,
+        offerLine: `Cashback on ${name}`,
+      };
+    }
     if (s.supplementRate === null || onlyOn) {
       return {
         slug,

@@ -14,10 +14,14 @@ const stores = [
 const brand = (id: string) => BRANDS.find((b) => b.id === id)!;
 
 test('a product shows the best supplement rate among its brand’s stores', () => {
-  // Optimum Nutrition: HealthKart 2%, Nutrabay 9%, Hyugalife 9%, Flipkart 1.5% on Food & Nutrition.
+  // Optimum Nutrition: HealthKart 2%, Flipkart 1.5% on Food & Nutrition. Nutrabay (own brands
+  // only) and Hyugalife (0% on ON) never count, whatever their 9% headline says.
   const r = topRateForBrand(brand('optimum-nutrition'), stores)!;
-  expect(r.value).toBe(9);
-  expect(upToCashbackText(r)).toBe('Up to 9% cashback');
+  expect(r.value).toBe(2);
+  expect(r.storeSlug).toBe('healthkart-perks');
+  expect(upToCashbackText(r)).toBe('Up to 2% cashback');
+  // MuscleBlaze sells on its own site at 7%.
+  expect(topRateForBrand(brand('muscleblaze'), stores)!.value).toBe(7);
 });
 
 test('Flipkart counts at its Food & Nutrition rate, never the 3% headline', () => {
