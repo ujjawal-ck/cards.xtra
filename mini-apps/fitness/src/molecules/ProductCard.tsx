@@ -41,12 +41,14 @@ export interface ProductCardProps {
   layout: 'rail' | 'grid' | 'row';
   /** ₹ per gram at the price the user typed, if any ("₹3.91"). */
   perGramText?: string;
+  /** The list shows one shared rate in its header: leave it off the card. */
+  hideRate?: boolean;
   onPress: () => void;
 }
 
 function a11yLabel(p: ProductCardProps): string {
   const parts = [p.brandName, `${p.product.name}, ${packLabel(p.product.packGrams)}`, productFacts(p.product)];
-  if (p.topRate) parts.push(upToCashbackText(p.topRate));
+  if (p.topRate && !p.hideRate) parts.push(upToCashbackText(p.topRate));
   return parts.join('. ');
 }
 
@@ -55,7 +57,7 @@ export function ProductCard(props: ProductCardProps) {
 }
 
 function RailCard(props: ProductCardProps) {
-  const { product, brandName, topRate, rateLoading, onPress, layout, perGramText } = props;
+  const { product, brandName, topRate, rateLoading, onPress, layout, perGramText, hideRate } = props;
   const tag = productTag(product);
   return (
     <Pressable
@@ -128,7 +130,7 @@ function RailCard(props: ProductCardProps) {
         </Text>
       ) : null}
 
-      {rateLoading ? (
+      {hideRate ? null : rateLoading ? (
         <SkeletonBlock width="100%" height={spacing[40]} radius={radius.sm} style={{ marginTop: 'auto' }} />
       ) : topRate ? (
         <View
@@ -155,7 +157,7 @@ function RailCard(props: ProductCardProps) {
 }
 
 function RowCard(props: ProductCardProps) {
-  const { product, brandName, topRate, rateLoading, onPress } = props;
+  const { product, brandName, topRate, rateLoading, onPress, hideRate } = props;
   return (
     <Pressable
       accessibilityRole="button"
@@ -193,7 +195,9 @@ function RowCard(props: ProductCardProps) {
         </Text>
       </View>
 
-      {rateLoading ? (
+      {hideRate ? (
+        <Icon name="chevron-right" size={iconSize[20]} color={colors.icon.features} />
+      ) : rateLoading ? (
         <SkeletonBlock width={spacing[40]} height={spacing[48]} />
       ) : topRate ? (
         <View style={{ alignItems: 'flex-end' }}>

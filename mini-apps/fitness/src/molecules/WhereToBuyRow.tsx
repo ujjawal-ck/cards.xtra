@@ -62,13 +62,12 @@ export function WhereToBuyRow(props: WhereToBuyRowProps) {
         paddingVertical: spacing[12],
         gap: spacing[8],
         opacity: greyed ? opacity[50] : 1,
-        // The winner stands out: a Saffron edge on the "Most cashback" row.
+        // The winner stands out with a soft peach fill on the "Most cashback" row.
         ...(mostCashback
           ? {
-              borderLeftWidth: borderWidth.extra,
-              borderLeftColor: colors.cashback.default,
-              marginLeft: -spacing[16],
-              paddingLeft: spacing[16] - borderWidth.extra,
+              backgroundColor: colors.cashback.subtle,
+              borderRadius: radius.lg,
+              paddingHorizontal: spacing[8],
             }
           : null),
       }}

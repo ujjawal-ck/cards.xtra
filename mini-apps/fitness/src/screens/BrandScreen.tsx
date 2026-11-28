@@ -8,7 +8,7 @@
  * Rates loading → seller list shimmers; rates failed → inline message there,
  * products and the check still show.
  */
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, ScrollView, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -25,7 +25,7 @@ import { PRODUCTS } from '../data/catalog/products';
 import { storeEntry } from '../data/fitnessStores';
 import { brandLogo } from '../assets/images/catalog';
 import { useFitnessStores } from '../query/useFitnessStores';
-import { topRateForBrand, upToCashbackText } from '../lib/catalogRates';
+import { topRateForBrand, upToCashbackText, sharedRateLine } from '../lib/catalogRates';
 import { buildSellerRows, type SellerRow } from '../lib/whereToBuy';
 import { useClickOut } from '../lib/useClickOut';
 import { analytics, Events } from '../analytics';
@@ -58,6 +58,9 @@ export function BrandScreen() {
   const { params } = useRoute<Rt>();
   const brand = BRANDS.find((b) => b.id === params.brandId);
   const { data: stores, isPending, isError, fetchStatus, refetch } = useFitnessStores();
+  // The name is already big in the peach block: the bar shows it only once
+  // that block has scrolled away.
+  const [showTitle, setShowTitle] = useState(false);
   const { openClickOut, clickOutSheets } = useClickOut();
 
   const products = useMemo(() => PRODUCTS.filter((p) => p.brandId === brand?.id), [brand]);
@@ -107,11 +110,16 @@ export function BrandScreen() {
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: colors.background.emphasis }}>
         <Header
           leading="back"
-          title={brand.name}
+          title={showTitle ? brand.name : undefined}
           onLeadingPress={() => navigation.goBack()}
           style={{ backgroundColor: colors.background.emphasis }}
         />
         <ScrollView
+          onScroll={(e) => {
+            const past = e.nativeEvent.contentOffset.y > spacing[64];
+            if (past !== showTitle) setShowTitle(past);
+          }}
+          scrollEventThrottle={32}
           style={{ backgroundColor: colors.background.muted }}
           contentContainerStyle={{ paddingBottom: spacing[24], gap: spacing[8] }}
         >
@@ -185,9 +193,12 @@ export function BrandScreen() {
                 <Text variant="heading18SemiBold" color={colors.text.primary} accessibilityRole="header">
                   {brand.name} products
                 </Text>
-                <Text variant="body12Regular" color={colors.text.secondary}>
-                  Sorted by cashback
-                </Text>
+                {top ? (
+                  // Every product here shares the brand's best rate: say it once.
+                  <Text variant="body12SemiBold" color={colors.cashback.text}>
+                    {sharedRateLine(top, stores)}
+                  </Text>
+                ) : null}
               </View>
               <View style={{ gap: spacing[12] }}>
                 {products.map((p) => (
@@ -206,6 +217,7 @@ export function BrandScreen() {
                       brandName={brand.name}
                       topRate={top}
                       rateLoading={ratesLoading}
+                      hideRate={!!top}
                       onPress={() => navigation.navigate('Product', { productId: p.id })}
                     />
                   </View>

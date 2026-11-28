@@ -92,7 +92,11 @@ export function CompareScreen() {
       })
       .sort((a, b) => (a.res?.perGram ?? Infinity) - (b.res?.perGram ?? Infinity));
   }, [ids, prices, stores]);
-  const priced = items.filter((i) => i.res).length;
+  // ₹ per gram of protein and ₹ per gram of creatine aren't comparable:
+  // badge a winner only when every priced product is the same kind.
+  const pricedItems = items.filter((i) => i.res);
+  const sameKind = new Set(pricedItems.map((i) => (i.p.type === 'creatine' ? 'creatine' : 'protein'))).size <= 1;
+  const priced = sameKind ? pricedItems.length : 0;
   const winnerGram = items.find((i) => i.res)?.p.id;
   const winnerScoop = [...items].filter((i) => i.res).sort((a, b) => a.res!.perServing - b.res!.perServing)[0]?.p.id;
 

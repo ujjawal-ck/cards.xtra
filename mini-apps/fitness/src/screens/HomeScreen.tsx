@@ -20,7 +20,8 @@
  *     stores" (no click-out log yet; the section is hidden when empty).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { View, ScrollView, Pressable, Image, RefreshControl, useWindowDimensions } from 'react-native';
+import { Animated, View, ScrollView, Pressable, Image, RefreshControl, useWindowDimensions } from 'react-native';
+import { ScrollTopBar, useScrollY } from '../organisms/ScrollTopBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -40,7 +41,7 @@ import { useIsOffline } from '../lib/network';
 import { clockTime } from '../lib/clockTime';
 import { relativeDay } from '../lib/formatDate';
 import { loadClickOutLog, type ClickOutVisit } from '../lib/clickOutStore';
-import { topRateForBrand } from '../lib/catalogRates';
+import { topRateForBrand, sharedRate, sharedRateLine } from '../lib/catalogRates';
 import { PRODUCTS } from '../data/catalog/products';
 import { BRANDS } from '../data/catalog/brands';
 import type { Brand, Product, ProductType } from '../data/catalog/types';
@@ -63,6 +64,8 @@ const BRAND_TILE_W = 96;
 const BRAND_TILE_H = 52;
 const BRAND_LOGO_W = 74;
 const BRAND_LOGO_H = 32;
+/** "Your stores" shows the 6 most recent visits. */
+const YOUR_STORES_MAX = 6;
 /** "Your stores" tile width. */
 const YOUR_STORE_W = 140;
 /** Products shown on Home rails. */
@@ -420,6 +423,7 @@ function YourStores({
 export function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
+  const { scrollY, onScroll } = useScrollY();
   const bottomClearance = useFloatingNavClearance();
   const { status } = useAuth();
   const offline = useIsOffline();
@@ -438,7 +442,7 @@ export function HomeScreen() {
   const [visits, setVisits] = useState<ClickOutVisit[]>([]);
   useFocusEffect(
     useCallback(() => {
-      loadClickOutLog().then(setVisits);
+      loadClickOutLog().then((log) => setVisits(log.slice(0, YOUR_STORES_MAX)));
     }, []),
   );
   useEffect(() => {
@@ -467,6 +471,9 @@ export function HomeScreen() {
     [],
   );
   const creatine = useMemo(() => PRODUCTS.filter((p) => p.type === 'creatine').slice(0, CREATINE_MAX), []);
+  // One shared rate per list goes in the header instead of on every card.
+  const proteinShared = useMemo(() => sharedRate(proteinRail.map(rateFor)), [rateFor, proteinRail]);
+  const creatineShared = useMemo(() => sharedRate(creatine.map(rateFor)), [rateFor, creatine]);
   const storeLogo = useMemo(() => {
     const bySlug = new Map((stores ?? []).map((s: FitnessStore) => [s.slug, s.logo]));
     return (brandId: string) => {
@@ -520,7 +527,9 @@ export function HomeScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background.muted }}>
       <StatusBar style="dark" />
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: bottomClearance, gap: spacing[24] }}
         refreshControl={
@@ -653,7 +662,7 @@ export function HomeScreen() {
         <View style={{ gap: spacing[12] }}>
           <SectionHeader
             title="Popular protein"
-            subtitle="₹ per gram of protein"
+            subtitle={proteinShared ? sharedRateLine(proteinShared, stores) : '₹ per gram of protein'}
             actionLabel="See all"
             onAction={() => openCategory()}
           />
@@ -672,6 +681,7 @@ export function HomeScreen() {
                 brandName={brandById.get(p.brandId)?.name ?? ''}
                 topRate={rateFor(p)}
                 rateLoading={rateLoading}
+                hideRate={!!proteinShared}
                 onPress={() => openProduct(p)}
               />
             ))}
@@ -683,7 +693,7 @@ export function HomeScreen() {
           <View style={{ gap: spacing[12] }}>
             <SectionHeader
               title="Creatine"
-              subtitle="3 g a day — compare by price per serving"
+              subtitle={creatineShared ? sharedRateLine(creatineShared, stores) : '3 g a day — compare by price per serving'}
               actionLabel="See all"
               onAction={() => openCategory('creatine')}
             />
@@ -709,6 +719,7 @@ export function HomeScreen() {
                     brandName={brandById.get(p.brandId)?.name ?? ''}
                     topRate={rateFor(p)}
                     rateLoading={rateLoading}
+                    hideRate={!!creatineShared}
                     onPress={() => openProduct(p)}
                   />
                 </View>
@@ -770,7 +781,8 @@ export function HomeScreen() {
             return period.
           </Text>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+      <ScrollTopBar scrollY={scrollY} fadeAt={HERO_H} />
     </View>
   );
 }

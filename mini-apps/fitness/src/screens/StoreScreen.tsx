@@ -21,9 +21,10 @@
  *   - Shop & Earn goes through useClickOut (login, tips, transition, resume).
  */
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { View, ScrollView, Share, Image, Pressable, RefreshControl } from 'react-native';
+import { Animated, View, ScrollView, Share, Image, Pressable, RefreshControl } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
+import { ScrollTopBar, useScrollY } from '../organisms/ScrollTopBar';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -96,6 +97,7 @@ export function StoreScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<StoreRoute>();
   const insets = useSafeAreaInsets();
+  const { scrollY, onScroll } = useScrollY();
   const offline = useIsOffline();
 
   const slug = route.params?.slug ?? null;
@@ -327,7 +329,9 @@ export function StoreScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background.sunken }}>
       <StatusBar style="dark" />
 
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -561,8 +565,9 @@ export function StoreScreen() {
             ) : null}
           </View>
         ) : null}
-      </ScrollView>
+      </Animated.ScrollView>
 
+      <ScrollTopBar scrollY={scrollY} fadeAt={HERO_BODY_H} withHeader title={name} />
       {/* Overlay header: round back + share over the hero */}
       <View style={{ position: 'absolute', top: insets.top, left: 0, right: 0 }}>
         <MastheadHeader

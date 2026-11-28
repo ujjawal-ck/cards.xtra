@@ -7,7 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Toast } from '../molecules/Toast';
-import { spacing, sizing } from '../tokens';
+import { spacing, sizing, elevation } from '../tokens';
 import { toast, type ToastOptions } from '../lib/toast';
 
 const SHOW_MS = 4000;
@@ -49,7 +49,9 @@ export function ToastHost() {
       >
         <Toast
           message={t.text}
-          tone={t.tone ?? 'gray'}
+          tone={t.tone ?? 'brand'}
+          // Lift it off the page (needs the toast's own background on Android).
+          style={elevation.light.md}
           action={t.actionLabel ? 'single' : 'none'}
           actionLabel={t.actionLabel}
           onActionPress={() => {

@@ -377,7 +377,16 @@ export function EarningsScreen() {
               }
               onButtonPress={belowMinimum ? showHowWithdrawalsWork : handleWithdraw}
               footer={
-                belowMinimum && earnings ? (
+                belowMinimum && earnings && (minimum <= 1 || earnings.combinedNum <= 0) ? (
+                  // An empty bar or "₹1 to go" says nothing. With no confirmed
+                  // money yet (or a token ₹1 minimum from the API) say what
+                  // actually unlocks a withdrawal instead.
+                  <Text variant="body12Regular" color={colors.text.secondary}>
+                    {minimum <= 1
+                      ? 'You can withdraw as soon as any cashback is confirmed.'
+                      : `You can withdraw once ${formatINR(minimum)} is confirmed.`}
+                  </Text>
+                ) : belowMinimum && earnings ? (
                   <View style={{ gap: spacing[6] }}>
                     <ProgressBar
                       value={earnings.combinedNum / minimum}

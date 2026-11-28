@@ -17,7 +17,7 @@ import { Text, Input, Chip, Divider, Button } from '../atoms';
 import { SearchBar, WhereToBuyRow } from '../molecules';
 import { Header, ScreenState } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
-import { colors, spacing, radius, borderWidth } from '../tokens';
+import { colors, spacing, radius, borderWidth, motion } from '../tokens';
 import { PRODUCTS } from '../data/catalog/products';
 import { BRANDS } from '../data/catalog/brands';
 import type { Product, ProductType } from '../data/catalog/types';
@@ -146,13 +146,18 @@ export function ProteinCalculatorScreen() {
   // The result moment (spec §2.13): one success tap and ppg_calc_use the
   // first time a product gets a valid result.
   const celebrated = useRef(new Set<string>());
+  const hasResult = !!result;
   useEffect(() => {
-    if (product && result && !celebrated.current.has(product.id)) {
-      celebrated.current.add(product.id);
+    if (!product || !hasResult || celebrated.current.has(product.id)) return;
+    const id = product.id;
+    // Wait for typing to settle so "1", "12", "129" don't each count.
+    const timer = setTimeout(() => {
+      celebrated.current.add(id);
       play('success');
-      analytics.track(Events.PPG_CALC_USE, { item_id: product.id, surface: 'calculator' });
-    }
-  }, [product, result]);
+      analytics.track(Events.PPG_CALC_USE, { item_id: id, surface: 'calculator' });
+    }, motion.settleDelay);
+    return () => clearTimeout(timer);
+  }, [product, hasResult, price]);
   const brand = product ? BRANDS.find((b) => b.id === product.brandId) : undefined;
   const rows = useMemo(
     () => (brand ? buildSellerRows(brand, liveStores, Number.isFinite(price) && price > 0 ? price : null) : []),

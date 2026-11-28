@@ -4,7 +4,7 @@ import { mapFitnessCategory, mapFitnessStorePage } from '../../api/fitnessStores
 import { FITNESS_STORES, storeEntry } from '../../data/fitnessStores';
 import { BRANDS } from '../../data/catalog/brands';
 import { PRODUCTS } from '../../data/catalog/products';
-import { topRateForBrand, upToCashbackText, productFacts, packLabel, servingsPerPack } from '../catalogRates';
+import { topRateForBrand, upToCashbackText, productFacts, packLabel, servingsPerPack, sharedRate, sharedRateLine } from '../catalogRates';
 import { clockTime } from '../clockTime';
 
 const stores = [
@@ -41,4 +41,15 @@ test('last-updated time reads like "10:42 am"', () => {
   expect(clockTime(new Date(2026, 10, 27, 10, 42).getTime())).toBe('10:42 am');
   expect(clockTime(new Date(2026, 10, 27, 0, 5).getTime())).toBe('12:05 am');
   expect(clockTime(new Date(2026, 10, 27, 13, 0).getTime())).toBe('1:00 pm');
+});
+
+test('a rate every card shares is shown once, with the store', () => {
+  const a = { value: 9, unit: 'percent' as const, storeSlug: 'flipkart' };
+  expect(sharedRate([a, { ...a }, { ...a }])).toEqual(a);
+  expect(sharedRate([a, { ...a, value: 7 }])).toBeNull();
+  expect(sharedRate([a, { ...a, storeSlug: 'healthkart' }])).toBeNull();
+  expect(sharedRate([a, null])).toBeNull();
+  expect(sharedRate([a])).toBeNull();
+  expect(sharedRateLine(a, [{ slug: 'flipkart', name: 'Flipkart' } as any])).toBe('Up to 9% cashback on each at Flipkart');
+  expect(sharedRateLine(a, undefined)).toBe('Up to 9% cashback on each');
 });

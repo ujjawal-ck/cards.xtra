@@ -44,6 +44,28 @@ export function rateText(rate: TopRate): string {
   return rate.unit === 'flat' ? `₹${pretty(rate.value)}` : `${pretty(rate.value)}%`;
 }
 
+/**
+ * The one rate every product in a list shares (same value, unit and store),
+ * or null when they differ or any is unknown. A list where every card says
+ * "Up to 9%" tells the user nothing: show the shared rate once, in the
+ * section header, and let the cards talk about the product.
+ */
+export function sharedRate(rates: (TopRate | null)[]): TopRate | null {
+  if (rates.length < 2) return null;
+  const [first] = rates;
+  if (!first) return null;
+  for (const r of rates) {
+    if (!r || r.value !== first.value || r.unit !== first.unit || r.storeSlug !== first.storeSlug) return null;
+  }
+  return first;
+}
+
+/** "Up to 9% cashback on each at Flipkart" for a section header. */
+export function sharedRateLine(rate: TopRate, stores: FitnessStore[] | undefined): string {
+  const store = stores?.find((s) => s.slug === rate.storeSlug)?.name;
+  return `Up to ${rateText(rate)} cashback on each${store ? ` at ${store}` : ''}`;
+}
+
 /** "Up to 9% cashback" — one format everywhere (spec §2.5, P1-12). */
 export function upToCashbackText(rate: TopRate): string {
   return `Up to ${rateText(rate)} cashback`;

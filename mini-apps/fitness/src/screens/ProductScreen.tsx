@@ -10,8 +10,9 @@
  * after the user types a price. Pack-size chips and the gallery counter are
  * hidden: the catalogue has one pack and one image per product (C5).
  */
-import React, { useMemo, useState } from 'react';
-import { View, ScrollView, Image, Pressable, Share, RefreshControl } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, View, ScrollView, Image, Pressable, Share, RefreshControl } from 'react-native';
+import { ScrollTopBar, useScrollY } from '../organisms/ScrollTopBar';
 import { useSafeAreaInsets, SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -21,7 +22,7 @@ import { Text, Input, SkeletonBlock, Divider, Icon } from '../atoms';
 import { ProductCard, PRODUCT_CARD_RAIL_W, WhereToBuyRow, InlineMessage } from '../molecules';
 import { Header, MastheadHeader, FooterButtons, ScreenState, CheckTubCard } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
-import { colors, spacing, radius, layout, elevation, iconSize } from '../tokens';
+import { colors, spacing, radius, layout, elevation, iconSize, motion } from '../tokens';
 import { PRODUCTS } from '../data/catalog/products';
 import { BRANDS } from '../data/catalog/brands';
 import { productImage, brandLogo } from '../assets/images/catalog';
@@ -70,11 +71,17 @@ export function ProductScreen() {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Rt>();
   const insets = useSafeAreaInsets();
+  const { scrollY, onScroll } = useScrollY();
   const product = PRODUCTS.find((p) => p.id === params?.productId);
   const brand = product ? BRANDS.find((b) => b.id === product.brandId) : undefined;
   const { data: stores, isPending, isError, fetchStatus, refetch, isRefetching } = useFitnessStores();
   const { openClickOut, clickOutSheets } = useClickOut();
   useTypedPrices();
+  const celebrated = useRef(false);
+  const celebrateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (celebrateTimer.current) clearTimeout(celebrateTimer.current);
+  }, []);
   const [priceText, setPriceText] = useState(() => {
     const p = product ? getTypedPrice(product.id) : null;
     return p ? String(p) : '';
@@ -91,6 +98,9 @@ export function ProductScreen() {
   );
   const top = brand ? topRateForBrand(brand, stores) : null;
   const best = rows.find((r) => r.status === 'cashback' && r.cashbackUrl);
+  // No known supplement rate, but a store that sells it still pays cashback
+  // on some categories: send the user there rather than a dead footer.
+  const fallback = best ? undefined : rows.find((r) => r.status === 'rate-unknown' && r.cashbackUrl);
   const knownCount = rows.filter((r) => r.status === 'cashback').length;
   const ratesLoading = !stores && isPending && fetchStatus === 'fetching';
   const ratesFailed = !stores && (isError || fetchStatus === 'paused');
@@ -138,10 +148,16 @@ export function ProductScreen() {
     setPriceText(t);
     const v = parseRupees(t);
     const valid = Number.isFinite(v) && v > 0;
-    // First result for this product: a success tap and the funnel event.
-    if (valid && !getTypedPrice(product.id)) {
-      play('success');
-      analytics.track(Events.PPG_CALC_USE, { item_id: product.id, surface: 'product' });
+    // First result for this product: a success tap and the funnel event,
+    // once typing settles so each keystroke doesn't count.
+    if (celebrateTimer.current) clearTimeout(celebrateTimer.current);
+    if (valid && !celebrated.current) {
+      const id = product.id;
+      celebrateTimer.current = setTimeout(() => {
+        celebrated.current = true;
+        play('success');
+        analytics.track(Events.PPG_CALC_USE, { item_id: id, surface: 'product' });
+      }, motion.settleDelay);
     }
     setTypedPrice(product.id, valid ? v : null);
   };
@@ -153,7 +169,9 @@ export function ProductScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background.muted }}>
       <StatusBar style="dark" />
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -436,8 +454,9 @@ export function ProductScreen() {
         <Text variant="body12Regular" color={colors.text.secondary} style={{ padding: spacing[16] }}>
           ₹ per gram = pack price ÷ {unit} in the pack. Cashback rates are live from CashKaro and can change.
         </Text>
-      </ScrollView>
+      </Animated.ScrollView>
 
+      <ScrollTopBar scrollY={scrollY} fadeAt={IMAGE_H} withHeader title={product.name} />
       {/* Overlay header */}
       <View style={{ position: 'absolute', top: insets.top, left: 0, right: 0 }}>
         <MastheadHeader
@@ -467,6 +486,21 @@ export function ProductScreen() {
             primaryIcon="trailing"
             primaryIconName="chevron-right"
             onPrimary={() => shop(best)}
+          />
+        </View>
+      ) : fallback ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: colors.surface.default }}>
+          <FooterButtons
+            buttons="single"
+            size={52}
+            shadow="on"
+            color="main"
+            strip="caption"
+            stripText={`${fallback.name} pays cashback, but its supplement rate isn’t listed`}
+            primaryLabel={`Shop & Earn at ${fallback.name}`}
+            primaryIcon="trailing"
+            primaryIconName="chevron-right"
+            onPrimary={() => shop(fallback)}
           />
         </View>
       ) : (
