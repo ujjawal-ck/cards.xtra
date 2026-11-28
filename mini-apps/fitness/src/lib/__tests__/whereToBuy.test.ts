@@ -16,7 +16,13 @@ const on = BRANDS.find((b) => b.id === 'optimum-nutrition')!;
 test('every seller appears, sorted by supplement rate; Flipkart at 1.5% on Food & Nutrition', () => {
   const rows = buildSellerRows(on, stores, null);
   expect(rows.map((r) => r.slug).sort()).toEqual([...on.soldAt].sort());
-  expect(rows.map((r) => r.rate)).toEqual([9, 9, 2, 1.5]);
+  // Nutrabay sells ON but pays 0 % on other brands: it is never a cashback seller for ON.
+  expect(rows.map((r) => r.rate)).toEqual([9, 2, 1.5, null]);
+  expect(rows[rows.length - 1]).toMatchObject({
+    slug: 'nutrabay-coupon-codes-perks',
+    status: 'no-cashback',
+    note: 'Nutrabay pays cashback only on its own brands',
+  });
   const fk = rows.find((r) => r.slug === 'flipkart')!;
   expect(fk.rateLabel).toBe('1.5% on Food & Nutrition');
   expect(fk.note).toBe('Flipkart’s rate for supplements');
@@ -29,9 +35,16 @@ test('estimates appear only with a typed price, rounded down to the rupee', () =
   expect(rows.find((r) => r.slug === 'flipkart')!.estimate).toBe(104); // 1.5% = ₹104.985
 });
 
+test('Nutrabay brand at Nutrabay: cashback store, but no single rate or ₹ figure', () => {
+  const nb = BRANDS.find((b) => b.id === 'nutrabay')!;
+  const row = buildSellerRows(nb, stores, 2000).find((r) => r.slug === 'nutrabay-coupon-codes-perks')!;
+  expect(row).toMatchObject({ status: 'rate-unknown', estimate: null });
+});
+
 test('a seller the API does not return is "no cashback", listed last', () => {
   const rows = buildSellerRows({ ...on, soldAt: [...on.soldAt, 'amazon'] }, stores, null);
-  expect(rows[rows.length - 1]).toMatchObject({ slug: 'amazon', status: 'no-cashback', name: 'Amazon' });
+  expect(rows.find((r) => r.slug === 'amazon')).toMatchObject({ status: 'no-cashback', name: 'Amazon' });
+  expect(rows.slice(-2).every((r) => r.status === 'no-cashback')).toBe(true);
 });
 
 test('search finds products by brand + type words, then brands and stores', () => {

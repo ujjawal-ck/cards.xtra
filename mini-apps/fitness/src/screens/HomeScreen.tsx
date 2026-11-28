@@ -27,7 +27,7 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { Text, Icon, SkeletonBlock } from '../atoms';
+import { Text, Icon, SkeletonBlock, RemoteImage } from '../atoms';
 import { ProductCard, PRODUCT_CARD_RAIL_W, InlineMessage } from '../molecules';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useFloatingNavClearance } from '../navigation/floatingNav';
@@ -394,7 +394,7 @@ function YourStores({
                 }}
               >
                 {logo ? (
-                  <Image source={{ uri: logo }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+                  <RemoteImage source={{ uri: logo }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
                 ) : (
                   <Text variant="heading20Bold" color={colors.text.secondary}>
                     {v.name.charAt(0)}

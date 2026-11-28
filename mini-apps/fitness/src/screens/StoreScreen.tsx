@@ -31,7 +31,7 @@ import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 
-import { Text, Divider, SkeletonBlock } from '../atoms';
+import { Text, Divider, SkeletonBlock, RemoteImage } from '../atoms';
 import {
   MastheadHeader,
   FooterButtons,
@@ -535,7 +535,7 @@ export function StoreScreen() {
                           </Text>
                         </View>
                         {s.logo ? (
-                          <Image
+                          <RemoteImage
                             source={{ uri: s.logo }}
                             style={{ width: '100%', height: SIMILAR_LOGO_H }}
                             resizeMode="contain"

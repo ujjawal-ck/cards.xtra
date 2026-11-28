@@ -14,7 +14,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
-import { Text, Icon } from '../atoms';
+import { Text, Icon, RemoteImage } from '../atoms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { colors, spacing, radius, iconSize, mediaSize, borderWidth } from '../tokens';
 import { tryOpenUrl } from '../lib/openUrl';
@@ -84,7 +84,7 @@ export function ClickOutTransitionScreen() {
 
   const width = progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
   const logo = params.logo ? (
-    <Image source={{ uri: params.logo }} style={{ width: LOGO_W, height: LOGO_H }} resizeMode="contain" />
+    <RemoteImage source={{ uri: params.logo }} style={{ width: LOGO_W, height: LOGO_H }} resizeMode="contain" />
   ) : (
     <Text variant="heading20SemiBold" color={colors.text.primary}>
       {params.name}

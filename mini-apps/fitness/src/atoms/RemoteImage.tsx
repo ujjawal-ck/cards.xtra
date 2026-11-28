@@ -7,24 +7,28 @@
  * (verified across the offers catalogue). So no single host rewrite can be
  * correct for the whole set — a fixed swap just trades which half breaks.
  *
- * This component tries the URI as given and, on a load error, retries ONCE on
- * the other ckassets host. Whichever host actually has the file wins, so every
- * tile resolves regardless of where the asset lives. Non-ckassets URIs and
+ * This component tries the URI as given and, on a load error, retries on each
+ * other known ckassets host in turn (asset21, asset11, asset51: the Flipkart
+ * logo .jfif, 29 Nov 2026, is only on asset51). Whichever host has the file
+ * wins, so every logo resolves regardless of where the asset lives. Non-ckassets URIs and
  * local (require'd) sources pass straight through, behaving exactly like Image.
  */
 import React from 'react';
 import { Image, type ImageProps } from 'react-native';
 
 const CK_HOST_RE = /asset\d+\.ckassets\.com/i;
-const HOST_A = 'asset21.ckassets.com';
-const HOST_B = 'asset11.ckassets.com';
+const HOSTS = ['asset21.ckassets.com', 'asset11.ckassets.com', 'asset51.ckassets.com'];
 
-/** Same URI on the OTHER ckassets host; null if it isn't a ckassets URL. */
-function alternateHost(uri: string): string | null {
+/** The same URI on every known ckassets host, the given one first. */
+export function ckAssetCandidates(uri: string): string[] {
   const match = uri.match(CK_HOST_RE);
-  if (!match) return null;
-  const next = match[0].toLowerCase() === HOST_A ? HOST_B : HOST_A;
-  return uri.replace(CK_HOST_RE, next);
+  if (!match) return [uri];
+  const out = [uri];
+  for (const h of HOSTS) {
+    const u = uri.replace(CK_HOST_RE, h);
+    if (!out.includes(u)) out.push(u);
+  }
+  return out;
 }
 
 export function RemoteImage({ source, onError, ...rest }: ImageProps) {
@@ -33,13 +37,11 @@ export function RemoteImage({ source, onError, ...rest }: ImageProps) {
       ? (source as { uri?: string }).uri
       : undefined;
 
-  const [current, setCurrent] = React.useState<string | undefined>(uri);
-  const triedAlternate = React.useRef(false);
+  const [attempt, setAttempt] = React.useState(0);
 
   // Reset when the incoming URI changes (e.g. tile recycled to another store).
   React.useEffect(() => {
-    setCurrent(uri);
-    triedAlternate.current = false;
+    setAttempt(0);
   }, [uri]);
 
   // Local assets / non-ckassets URLs: behave exactly like a plain Image.
@@ -47,17 +49,14 @@ export function RemoteImage({ source, onError, ...rest }: ImageProps) {
     return <Image source={source} onError={onError} {...rest} />;
   }
 
+  const candidates = ckAssetCandidates(uri);
   return (
     <Image
-      source={{ uri: current }}
+      source={{ uri: candidates[Math.min(attempt, candidates.length - 1)] }}
       onError={(e) => {
-        if (!triedAlternate.current && current) {
-          const alt = alternateHost(current);
-          if (alt && alt !== current) {
-            triedAlternate.current = true;
-            setCurrent(alt);
-            return;
-          }
+        if (attempt < candidates.length - 1) {
+          setAttempt(attempt + 1);
+          return;
         }
         onError?.(e);
       }}

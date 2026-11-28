@@ -9,6 +9,7 @@
  */
 import type { FitnessStore } from '../api/fitnessStoresMapper';
 import type { Brand, Product } from '../data/catalog/types';
+import { storeEntry } from '../data/fitnessStores';
 
 export interface TopRate {
   value: number;
@@ -22,6 +23,8 @@ export function topRateForBrand(brand: Brand | undefined, stores: FitnessStore[]
   let best: TopRate | null = null;
   for (const s of stores) {
     if (!brand.soldAt.includes(s.slug) || s.supplementRate === null) continue;
+    // A store whose rate depends on the brand gives no single figure to show.
+    if (storeEntry(s.slug)?.paysOnlyOnBrands) continue;
     // Percent beats flat (they can't be compared without a price).
     const candidate: TopRate = { value: s.supplementRate, unit: s.supplementRateUnit, storeSlug: s.slug };
     if (

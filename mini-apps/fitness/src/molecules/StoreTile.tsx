@@ -9,7 +9,7 @@
  */
 import React from 'react';
 import { Pressable, View, Image, StyleProp, ViewStyle } from 'react-native';
-import { Text, Button } from '../atoms';
+import { Text, Button, RemoteImage } from '../atoms';
 import { colors, spacing, radius, borderWidth, mediaSize, motion } from '../tokens';
 import type { FitnessStore } from '../api/fitnessStoresMapper';
 
@@ -64,7 +64,7 @@ export function StoreTile({ store, onPress, onShopAndEarn, style }: StoreTilePro
               padding: spacing[8],
             }}
           >
-            <Image source={{ uri: store.logo }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+            <RemoteImage source={{ uri: store.logo }} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
           </View>
         ) : (
           <Text variant="heading20Bold" color={colors.text.secondary}>

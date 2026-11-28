@@ -28,6 +28,16 @@ export interface FitnessStoreEntry {
    * match, a tiered store gets no rupee estimate (PM review P0-02).
    */
   fitnessRateMatch?: RegExp;
+  /**
+   * The store pays cashback only on these catalogue brands (brand ids);
+   * every other brand earns 0 % there, whatever the headline says. Read from
+   * the store's CashKaro page (`brandRuleSource`, checked `brandRuleCheckedOn`).
+   * Because the headline mixes brand rates, even these brands get no rupee
+   * estimate: the row says "see rates" instead.
+   */
+  paysOnlyOnBrands?: string[];
+  brandRuleSource?: string;
+  brandRuleCheckedOn?: string;
 }
 
 /** API category that holds most fitness stores on the mini-app API. */
@@ -35,7 +45,18 @@ export const FITNESS_CATEGORY = 'health-beauty';
 
 export const FITNESS_STORES: FitnessStoreEntry[] = [
   { slug: 'muscleblaze-coupon-codes-perks', kind: 'supplements', name: 'MuscleBlaze', source: 'health-beauty', multiBrand: false },
-  { slug: 'nutrabay-coupon-codes-perks', kind: 'supplements', name: 'Nutrabay', source: 'health-beauty', multiBrand: true },
+  {
+    slug: 'nutrabay-coupon-codes-perks',
+    kind: 'supplements',
+    name: 'Nutrabay',
+    source: 'health-beauty',
+    multiBrand: true,
+    // "9% Bioabsorb Brand Products / 6% All Nutrabay Brand Products / 0% other
+    // Brand Products": an Optimum Nutrition tub bought there earns nothing.
+    paysOnlyOnBrands: ['nutrabay', 'bioabsorb'],
+    brandRuleSource: 'https://cashkaro.com/stores/nutrabay-coupon-codes',
+    brandRuleCheckedOn: '2026-11-29',
+  },
   { slug: 'hyugalife-coupons-perks', kind: 'supplements', name: 'Hyugalife', source: 'health-beauty', multiBrand: true },
   { slug: 'healthkart-perks', kind: 'supplements', name: 'HealthKart', source: 'health-beauty', multiBrand: true },
   { slug: 'muscletech-coupon-perks', kind: 'supplements', name: 'MuscleTech', source: 'health-beauty', multiBrand: false },

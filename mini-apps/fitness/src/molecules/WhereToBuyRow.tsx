@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import { View, Image, Pressable } from 'react-native';
-import { Text, Button } from '../atoms';
+import { Text, Button, RemoteImage } from '../atoms';
 import { colors, spacing, radius, borderWidth, mediaSize, opacity } from '../tokens';
 import { formatINR } from '../lib/money';
 
@@ -86,7 +86,7 @@ export function WhereToBuyRow(props: WhereToBuyRowProps) {
           }}
         >
           {logo ? (
-            <Image source={{ uri: logo }} style={{ width: LOGO_W - spacing[8], height: LOGO_H }} resizeMode="contain" />
+            <RemoteImage source={{ uri: logo }} style={{ width: LOGO_W - spacing[8], height: LOGO_H }} resizeMode="contain" />
           ) : (
             <Text variant="body16SemiBold" color={colors.text.secondary}>
               {storeName.charAt(0)}
@@ -139,7 +139,7 @@ export function WhereToBuyRow(props: WhereToBuyRowProps) {
               {note}
             </Text>
           ) : null}
-          {status === 'no-cashback' ? (
+          {status === 'no-cashback' && !note ? (
             <Text variant="body12Regular" color={colors.text.secondary}>
               No cashback right now
             </Text>

@@ -47,7 +47,22 @@ export function buildSellerRows(
     if (!s) {
       return { slug, name, status: 'no-cashback', rate: null, rateUnit: 'percent', estimate: null };
     }
-    if (s.supplementRate === null) {
+    const onlyOn = storeEntry(slug)?.paysOnlyOnBrands;
+    if (onlyOn && !onlyOn.includes(brand.id)) {
+      // The store sells this brand but pays 0 % on it (its headline rate is
+      // for its own brands). Never rank it as a cashback seller.
+      return {
+        slug,
+        name,
+        logo: s.logo,
+        status: 'no-cashback',
+        rate: null,
+        rateUnit: s.rateUnit,
+        estimate: null,
+        note: `${name} pays cashback only on its own brands`,
+      };
+    }
+    if (s.supplementRate === null || onlyOn) {
       return {
         slug,
         name,
