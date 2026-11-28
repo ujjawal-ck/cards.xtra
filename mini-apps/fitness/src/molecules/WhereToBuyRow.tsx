@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import { View, Image, Pressable } from 'react-native';
-import { Text, Button, RemoteImage } from '../atoms';
+import { Text, Button, RemoteImage, ProgressBar } from '../atoms';
 import { colors, spacing, radius, borderWidth, mediaSize, opacity } from '../tokens';
 import { formatINR } from '../lib/money';
 
@@ -31,13 +31,15 @@ export interface WhereToBuyRowProps {
   /** Rupees back at the typed price; only when a price was typed. */
   estimate?: number | null;
   mostCashback?: boolean;
+  /** This row's rate as a share (0-1) of the best rate: draws a bar on a shared scale. */
+  rateShare?: number;
   note?: string;
   onShopAndEarn?: () => void;
   onSeeRates?: () => void;
 }
 
 export function WhereToBuyRow(props: WhereToBuyRowProps) {
-  const { storeName, logo, status, rateLabel, boostedFrom, estimate, mostCashback, note, onShopAndEarn, onSeeRates } =
+  const { storeName, logo, status, rateLabel, boostedFrom, estimate, mostCashback, rateShare, note, onShopAndEarn, onSeeRates } =
     props;
   const greyed = status === 'no-cashback';
   const rateText =
@@ -124,6 +126,11 @@ export function WhereToBuyRow(props: WhereToBuyRowProps) {
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[12] }}>
         <View style={{ flex: 1, gap: spacing[2] }}>
+          {status === 'cashback' && rateShare !== undefined ? (
+            <View style={{ paddingVertical: spacing[2] }}>
+              <ProgressBar value={rateShare} accessibilityLabel={`${Math.round(rateShare * 100)}% of the best rate`} />
+            </View>
+          ) : null}
           {status === 'cashback' && estimate ? (
             <Text variant="body14SemiBold" color={colors.text.primary}>
               + about {formatINR(estimate)} back (est.)

@@ -29,7 +29,7 @@ import { productImage, brandLogo } from '../assets/images/catalog';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { priceBreakdown, parseRupees, formatPerGram } from '../lib/pricePerGram';
 import { packLabel, productTag, topRateForBrand, rateText } from '../lib/catalogRates';
-import { buildSellerRows, type SellerRow } from '../lib/whereToBuy';
+import { buildSellerRows, rateShares, type SellerRow } from '../lib/whereToBuy';
 import { getTypedPrice, setTypedPrice, useTypedPrices } from '../lib/typedPrices';
 import { formatINR } from '../lib/money';
 import { formatDate } from '../lib/formatDate';
@@ -96,6 +96,7 @@ export function ProductScreen() {
     () => (brand ? buildSellerRows(brand, stores, typed) : []),
     [brand, stores, typed],
   );
+  const shares = useMemo(() => rateShares(rows), [rows]);
   const top = brand ? topRateForBrand(brand, stores) : null;
   const best = rows.find((r) => r.status === 'cashback' && r.cashbackUrl);
   // No known supplement rate, but a store that sells it still pays cashback
@@ -388,6 +389,7 @@ export function ProductScreen() {
                   boostedFrom={r.boostedFrom}
                   estimate={r.estimate}
                   mostCashback={i === 0 && r.status === 'cashback'}
+                  rateShare={shares.get(r.slug)}
                   note={r.note}
                   onShopAndEarn={r.cashbackUrl ? () => shop(r) : undefined}
                   onSeeRates={() => navigation.navigate('Store', { slug: r.slug })}

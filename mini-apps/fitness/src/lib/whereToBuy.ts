@@ -35,6 +35,21 @@ export interface SellerRow {
 
 const RANK: Record<WhereToBuyStatus, number> = { cashback: 0, 'rate-unknown': 1, 'no-cashback': 2 };
 
+/**
+ * Each percent-rate seller's share of the best percent rate (0-1), so rows can
+ * draw bars on one shared scale: the best row is a full bar, a store paying
+ * half as much is half a bar. Rupee-flat, unknown and no-cashback rows get no
+ * bar (they can't be compared on this scale).
+ */
+export function rateShares(rows: SellerRow[]): Map<string, number> {
+  const pct = rows.filter((r) => r.status === 'cashback' && r.rateUnit === 'percent' && r.rate !== null);
+  const max = Math.max(0, ...pct.map((r) => r.rate as number));
+  const out = new Map<string, number>();
+  if (max <= 0) return out;
+  for (const r of pct) out.set(r.slug, (r.rate as number) / max);
+  return out;
+}
+
 export function buildSellerRows(
   brand: Brand,
   stores: FitnessStore[] | undefined,

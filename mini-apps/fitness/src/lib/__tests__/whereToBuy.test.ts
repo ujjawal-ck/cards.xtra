@@ -4,7 +4,7 @@ import { mapFitnessCategory, mapFitnessStorePage } from '../../api/fitnessStores
 import { FITNESS_STORES, storeEntry } from '../../data/fitnessStores';
 import { BRANDS } from '../../data/catalog/brands';
 import { PRODUCTS } from '../../data/catalog/products';
-import { buildSellerRows } from '../whereToBuy';
+import { buildSellerRows, rateShares } from '../whereToBuy';
 import { searchCatalog } from '../catalogSearch';
 
 const stores = [
@@ -64,4 +64,13 @@ test('search finds products by brand + type words, then brands and stores', () =
   expect(b.brands.map((x) => x.id)).toEqual(['nutrabay']);
   expect(b.stores.map((x) => x.slug)).toEqual(['nutrabay-coupon-codes-perks']);
   expect(searchCatalog('   ', PRODUCTS, BRANDS, FITNESS_STORES).products).toEqual([]);
+});
+
+test('rate bars share one scale: best is full, half the rate is half a bar, others get none', () => {
+  const mb = BRANDS.find((b) => b.id === 'muscleblaze')!;
+  const shares = rateShares(buildSellerRows(mb, stores, null));
+  expect(shares.get('muscleblaze-coupon-codes-perks')).toBe(1);
+  expect(shares.get('healthkart-perks')).toBeCloseTo(2 / 7);
+  expect(shares.has('nutrabay-coupon-codes-perks')).toBe(false); // 0% brand
+  expect(shares.has('hyugalife-coupons-perks')).toBe(false); // rate varies
 });

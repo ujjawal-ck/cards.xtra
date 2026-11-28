@@ -26,7 +26,7 @@ import { storeEntry } from '../data/fitnessStores';
 import { brandLogo } from '../assets/images/catalog';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { topRateForBrand, upToCashbackText, sharedRateLine } from '../lib/catalogRates';
-import { buildSellerRows, type SellerRow } from '../lib/whereToBuy';
+import { buildSellerRows, rateShares, type SellerRow } from '../lib/whereToBuy';
 import { useClickOut } from '../lib/useClickOut';
 import { analytics, Events } from '../analytics';
 import type { RootStackParamList } from '../navigation/types';
@@ -81,6 +81,7 @@ export function BrandScreen() {
     );
   }
 
+  const shares = useMemo(() => rateShares(rows), [rows]);
   const ratesLoading = !stores && isPending && fetchStatus === 'fetching';
   const ratesFailed = !stores && (isError || fetchStatus === 'paused');
   const top = topRateForBrand(brand, stores);
@@ -272,6 +273,7 @@ export function BrandScreen() {
                       rateLabel={r.rateLabel}
                       boostedFrom={r.boostedFrom}
                       mostCashback={i === 0 && r.status === 'cashback'}
+                      rateShare={shares.get(r.slug)}
                       note={r.note}
                       onShopAndEarn={r.cashbackUrl ? () => shop(r) : undefined}
                       onSeeRates={() => navigation.navigate('Store', { slug: r.slug })}
