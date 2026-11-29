@@ -44,6 +44,13 @@ export const Events = {
   // Every outbound card / store click: kind, item_id, item_name, click_id,
   // attributed (bool), link_type (ck | partner). For reconciling with partners.
   CLICK_OUT: 'click_out',
+  // Return-loop funnel (BUSINESS-CASE §5). Params: item_id (brand id). No personal data.
+  BRAND_WATCH: 'brand_watch',
+  BRAND_UNWATCH: 'brand_unwatch',
+  // Home "Your brands" row opened; `rate_change` = up | down | same | new | unknown.
+  MY_BRAND_OPEN: 'my_brand_open',
+  // Home status card action tapped; `kind` = delayed | withdraw | near | tracked | waiting.
+  STATUS_CARD_ACTION: 'status_card_action',
   CARD_APPLY_OUTBOUND: 'card_apply_outbound', // bank page opened (the conversion)
   // A click-out we refused to open (no URL, or signed-in user id not loaded).
   // Params: surface, reason ('no_url' | 'no_user_id'), item_id.

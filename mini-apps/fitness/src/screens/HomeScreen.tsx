@@ -686,13 +686,14 @@ export function HomeScreen() {
           <>
             <StatusCard
               status={statusLine}
-              onAction={(s) =>
-                s.action === 'store' && s.storeSlug
+              onAction={(s) => {
+                analytics.track(Events.STATUS_CARD_ACTION, { kind: s.kind });
+                return s.action === 'store' && s.storeSlug
                   ? navigation.navigate('Store', { slug: s.storeSlug })
                   : s.action === 'orders'
                     ? navigation.navigate('OrdersList')
-                    : navigation.navigate('MainTabs', { screen: 'Earnings' })
-              }
+                    : navigation.navigate('MainTabs', { screen: 'Earnings' });
+              }}
             />
             {statusLine ? null : (
               <EarningsStrip onPress={() => navigation.navigate('MainTabs', { screen: 'Earnings' })} />
@@ -711,7 +712,13 @@ export function HomeScreen() {
           onPressShelf={(s) => navigation.navigate('Shelf', { shelf: s.id, label: s.label })}
         />
 
-        <MyBrands rows={myBrandRows} onPressBrand={(id) => navigation.navigate('Brand', { brandId: id })} />
+        <MyBrands
+          rows={myBrandRows}
+          onPressBrand={(id) => {
+            analytics.track(Events.MY_BRAND_OPEN, { item_id: id, rate_change: myBrandRows.find((r) => r.brandId === id)?.change.kind });
+            navigation.navigate('Brand', { brandId: id });
+          }}
+        />
 
         {/* 3b. Best cashback by brand: live rate at the best store, shared scale */}
         <BrandRateBars rows={brandBars} onPressBrand={(id) => navigation.navigate('Brand', { brandId: id })} />

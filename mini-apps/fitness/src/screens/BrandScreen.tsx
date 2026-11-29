@@ -78,8 +78,13 @@ export function BrandScreen() {
     if (brand && watching && stores) void markSeen(brand?.id as string, topRate, top?.storeSlug ?? null);
   }, [watching, stores, topRate, brand?.id, top?.storeSlug]);
   const toggleWatch = () => {
-    if (watching) void unwatchBrand(brand?.id as string);
-    else void watchBrand(brand?.id as string, topRate, top?.storeSlug ?? null);
+    if (watching) {
+      analytics.track(Events.BRAND_UNWATCH, { item_id: brand?.id });
+      void unwatchBrand(brand?.id as string);
+    } else {
+      analytics.track(Events.BRAND_WATCH, { item_id: brand?.id });
+      void watchBrand(brand?.id as string, topRate, top?.storeSlug ?? null);
+    }
   };
 
   if (!brand) {

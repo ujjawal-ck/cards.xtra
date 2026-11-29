@@ -22,6 +22,17 @@ Monthly contribution from GainKaro = **I × O × C × (1 − X)**
 
 **Break-even:** monthly cost ÷ (O × C × (1 − X)) tracked buyers. At X close to 1 the product earns nothing and the answer is to fold it into CashKaro.
 
+### Illustrative scenarios (every number is an [A] assumption, not a forecast)
+These exist only to show which input decides the case. They are replaced by the CashKaro actuals sheet.
+
+| Scenario | O (orders per buyer per month) | C (net commission per order) | X (would have bought anyway) | Net contribution per tracked buyer per month = O × C × (1 − X) |
+|---|---|---|---|---|
+| Low | 0.3 | ₹40 | 0.8 | ₹2.40 |
+| Base | 0.5 | ₹60 | 0.6 | ₹12.00 |
+| High | 0.8 | ₹90 | 0.4 | ₹43.20 |
+
+**Break-even tracked buyers = monthly cost ÷ the last column.** Example: at a monthly cost of ₹1,00,000 [A, illustrative], the base case needs about 8,300 tracked buyers a month, and the low case about 41,700. So the question the board should ask is not "does the app work" but "can this channel reach thousands of tracked buyers, and how many would have bought through CashKaro anyway (X)?". X, not O or C, moves the answer most, which is why the holdout and the source tag come before any scale-up.
+
 ## 3. Cost (monthly, run state)
 | Item | Value |
 |---|---|
