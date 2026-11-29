@@ -9,7 +9,8 @@
  */
 import type { FitnessStore } from '../api/fitnessStoresMapper';
 import type { Brand, Product } from '../data/catalog/types';
-import { storeEntry } from '../data/fitnessStores';
+import { SUPPLEMENT_TERMS } from '../data/shelfTerms';
+import { bestCoveringRow } from './rateScope';
 
 export interface TopRate {
   value: number;
@@ -22,12 +23,12 @@ export function topRateForBrand(brand: Brand | undefined, stores: FitnessStore[]
   if (!brand || !stores) return null;
   let best: TopRate | null = null;
   for (const s of stores) {
-    if (!brand.soldAt.includes(s.slug) || s.supplementRate === null) continue;
-    // A store whose rate depends on the brand gives no single figure to show.
-    const entry = storeEntry(s.slug);
-    if (entry?.paysOnlyOnBrands || entry?.headlineOwnBrandsOnly || entry?.zeroOnBrands?.includes(brand.id)) continue;
+    if (!brand.soldAt.includes(s.slug)) continue;
+    // Only a row whose own wording covers this brand counts (lib/rateScope).
+    const hit = bestCoveringRow(s.rateRows, [brand.name, ...SUPPLEMENT_TERMS]);
+    if (!hit) continue;
     // Percent beats flat (they can't be compared without a price).
-    const candidate: TopRate = { value: s.supplementRate, unit: s.supplementRateUnit, storeSlug: s.slug };
+    const candidate: TopRate = { value: hit.row.amount, unit: hit.row.unit, storeSlug: s.slug };
     if (
       !best ||
       (candidate.unit === 'percent' && best.unit === 'flat') ||

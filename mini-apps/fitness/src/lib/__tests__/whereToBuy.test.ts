@@ -1,29 +1,19 @@
-import category from '../../api/__fixtures__/prod.fitness_category.json';
-import flipkart from '../../api/__fixtures__/prod.store_flipkart.json';
-import { mapFitnessCategory, mapFitnessStorePage } from '../../api/fitnessStoresMapper';
+import { stores } from './storeFixtures';
 import { FITNESS_STORES, storeEntry } from '../../data/fitnessStores';
 import { BRANDS } from '../../data/catalog/brands';
 import { PRODUCTS } from '../../data/catalog/products';
 import { buildSellerRows, rateShares } from '../whereToBuy';
 import { searchCatalog } from '../catalogSearch';
 
-const stores = [
-  ...mapFitnessCategory(category, FITNESS_STORES.filter((s) => s.source === 'health-beauty')),
-  mapFitnessStorePage(flipkart, storeEntry('flipkart')!)!,
-];
 const on = BRANDS.find((b) => b.id === 'optimum-nutrition')!;
 
 test('every seller appears, sorted by supplement rate; Flipkart at 1.5% on Food & Nutrition', () => {
   const rows = buildSellerRows(on, stores, null);
   expect(rows.map((r) => r.slug).sort()).toEqual([...on.soldAt].sort());
-  // Nutrabay sells ON but pays 0 % on other brands: it is never a cashback seller for ON.
-  // Hyugalife pays 0% on Optimum Nutrition too, so only HealthKart (2%) and Flipkart (1.5%) count.
+  // A store whose only row names another brand ("Bioabsorb Brand Products",
+  // "Hyuga Brand Products") gives no rate for ON, decided from the row's own words.
   expect(rows.map((r) => r.rate)).toEqual([2, 1.5, null, null]);
-  expect(rows[rows.length - 1]).toMatchObject({
-    slug: 'nutrabay-coupon-codes-perks',
-    status: 'no-cashback',
-    note: 'Nutrabay pays cashback only on its own brands',
-  });
+  expect(rows.slice(2).every((r) => r.status === 'rate-unknown')).toBe(true);
   const fk = rows.find((r) => r.slug === 'flipkart')!;
   expect(fk.rateLabel).toBe('1.5% on Food & Nutrition');
   expect(fk.note).toBe('Flipkart’s rate for supplements');
@@ -36,25 +26,24 @@ test('estimates appear only with a typed price, rounded down to the rupee', () =
   expect(rows.find((r) => r.slug === 'flipkart')!.estimate).toBe(104); // 1.5% = ₹104.985
 });
 
-test('Nutrabay brand at Nutrabay: cashback store, but no single rate or ₹ figure', () => {
-  const nb = BRANDS.find((b) => b.id === 'nutrabay')!;
-  const row = buildSellerRows(nb, stores, 2000).find((r) => r.slug === 'nutrabay-coupon-codes-perks')!;
-  expect(row).toMatchObject({ status: 'rate-unknown', estimate: null });
+test('a store row for another brand shows the API’s words and no rate', () => {
+  const nb = buildSellerRows(on, stores, 2000).find((r) => r.slug === 'nutrabay-coupon-codes-perks')!;
+  expect(nb).toMatchObject({ status: 'rate-unknown', estimate: null, offerLine: 'Cashback on Nutrabay' });
+  expect(nb.note).toBe('Nutrabay: Bioabsorb Brand Products');
 });
 
-test('Hyugalife: 0% on ON and Isopure, own-brand headline only for others', () => {
-  const hy = 'hyugalife-coupons-perks';
-  const onRow = buildSellerRows(on, stores, 5000).find((r) => r.slug === hy)!;
-  expect(onRow).toMatchObject({ status: 'no-cashback', note: 'Hyugalife pays 0% cashback on Optimum Nutrition' });
-  const mt = BRANDS.find((b) => b.id === 'avvatar')!;
-  const other = buildSellerRows(mt, stores, 5000).find((r) => r.slug === hy)!;
-  expect(other).toMatchObject({ status: 'rate-unknown', estimate: null, offerLine: 'Cashback on Hyugalife' });
+test('a general row ("all orders") applies to any brand, and its own conditions show', () => {
+  const hk = buildSellerRows(on, stores, null).find((r) => r.slug === 'healthkart-perks')!;
+  expect(hk).toMatchObject({ status: 'cashback', rate: 2 });
+  const fuel = BRANDS.find((b) => b.id === 'fuel-one')!;
+  const row = buildSellerRows(fuel, stores, null).find((r) => r.slug === 'fuel-one-coupons-perks')!;
+  expect(row).toMatchObject({ status: 'cashback', rate: 2.5, note: 'New users only' });
 });
 
 test('a seller the API does not return is "no cashback", listed last', () => {
   const rows = buildSellerRows({ ...on, soldAt: [...on.soldAt, 'amazon'] }, stores, null);
   expect(rows.find((r) => r.slug === 'amazon')).toMatchObject({ status: 'no-cashback', name: 'Amazon' });
-  expect(rows.slice(-2).every((r) => r.status === 'no-cashback')).toBe(true);
+  expect(rows[rows.length - 1].slug).toBe('amazon'); // no-cashback sorts last
 });
 
 test('search finds products by brand + type words, then brands and stores', () => {
@@ -71,6 +60,6 @@ test('rate bars share one scale: best is full, half the rate is half a bar, othe
   const shares = rateShares(buildSellerRows(mb, stores, null));
   expect(shares.get('muscleblaze-coupon-codes-perks')).toBe(1);
   expect(shares.get('healthkart-perks')).toBeCloseTo(2 / 7);
-  expect(shares.has('nutrabay-coupon-codes-perks')).toBe(false); // 0% brand
-  expect(shares.has('hyugalife-coupons-perks')).toBe(false); // rate varies
+  expect(shares.has('nutrabay-coupon-codes-perks')).toBe(false); // row is for another brand
+  expect(shares.has('hyugalife-coupons-perks')).toBe(false); // row is for another brand
 });

@@ -13,6 +13,14 @@
 import type { FitnessStore } from '../api/fitnessStoresMapper';
 import type { Brand } from '../data/catalog/types';
 import { storeEntry } from '../data/fitnessStores';
+import { SUPPLEMENT_TERMS } from '../data/shelfTerms';
+import { bestCoveringRow, rateCondition } from './rateScope';
+
+const CATEGORY_WORDS = /food\s*&\s*nutrition|sports\s+nutrition|health\s*&\s*wellness|supplements?|nutrition|protein/i;
+function rowCategoryOf(details: string): string {
+  const m = details.match(CATEGORY_WORDS);
+  return m ? m[0] : '';
+}
 import type { WhereToBuyStatus } from '../molecules/WhereToBuyRow';
 
 export interface SellerRow {
@@ -62,36 +70,13 @@ export function buildSellerRows(
     if (!s) {
       return { slug, name, status: 'no-cashback', rate: null, rateUnit: 'percent', estimate: null };
     }
-    const onlyOn = storeEntry(slug)?.paysOnlyOnBrands;
-    if (onlyOn && !onlyOn.includes(brand.id)) {
-      // The store sells this brand but pays 0 % on it (its headline rate is
-      // for its own brands). Never rank it as a cashback seller.
-      return {
-        slug,
-        name,
-        logo: s.logo,
-        status: 'no-cashback',
-        rate: null,
-        rateUnit: s.rateUnit,
-        estimate: null,
-        note: `${name} pays cashback only on its own brands`,
-      };
-    }
-    const entry = storeEntry(slug);
-    if (entry?.zeroOnBrands?.includes(brand.id)) {
-      return {
-        slug,
-        name,
-        logo: s.logo,
-        status: 'no-cashback',
-        rate: null,
-        rateUnit: s.rateUnit,
-        estimate: null,
-        note: `${name} pays 0% cashback on ${brand.name}`,
-      };
-    }
-    if (entry?.headlineOwnBrandsOnly) {
-      // Cashback applies, but the headline rate is for the store's own brands.
+    // Which of the store's own rate rows applies to THIS brand is decided from
+    // the row's wording (lib/rateScope), never from a store or brand name here.
+    const hit = bestCoveringRow(s.rateRows, [brand.name, ...SUPPLEMENT_TERMS]);
+    if (!hit) {
+      // The store pays cashback, but no row says it covers this brand
+      // ("Cashback on Hyuga Brand Products"): show no rate, in the API's words.
+      const said = s.rateRows[0]?.details;
       return {
         slug,
         name,
@@ -100,48 +85,35 @@ export function buildSellerRows(
         rate: null,
         rateUnit: s.rateUnit,
         estimate: null,
-        note: `${name}’s headline rate is for its own brands`,
+        note: said ? `${name}: ${said.replace(/^cashback\s+(on|for)\s+/i, '')}` : undefined,
         cashbackUrl: s.cashbackUrl,
         offerLine: `Cashback on ${name}`,
       };
     }
-    if (s.supplementRate === null || onlyOn) {
-      return {
-        slug,
-        name,
-        logo: s.logo,
-        status: 'rate-unknown',
-        rate: null,
-        rateUnit: s.rateUnit,
-        estimate: null,
-        cashbackUrl: s.cashbackUrl,
-        offerLine: `Up to ${s.rateText} cashback on ${name}`,
-      };
-    }
-    const rateLabel = s.supplementRateCategory
-      ? `${s.supplementRateText} on ${s.supplementRateCategory}`
-      : s.supplementRateText;
+    const row = hit.row;
+    const rowCategory = hit.coverage === 'match' ? rowCategoryOf(row.details) : '';
+    const condition = rateCondition(row.details);
+    const rateText = row.unit === 'flat' ? `₹${parseFloat(row.amount.toFixed(2))}` : `${parseFloat(row.amount.toFixed(2))}%`;
+    const rateLabel = rowCategory ? `${rateText} on ${rowCategory}` : rateText;
     const estimate =
       typedPrice && typedPrice > 0
-        ? s.supplementRateUnit === 'percent'
-          ? Math.floor((typedPrice * s.supplementRate) / 100)
-          : s.supplementRate
+        ? row.unit === 'percent'
+          ? Math.floor((typedPrice * row.amount) / 100)
+          : row.amount
         : null;
     return {
       slug,
       name,
       logo: s.logo,
       status: 'cashback',
-      rate: s.supplementRate,
-      rateUnit: s.supplementRateUnit,
+      rate: row.amount,
+      rateUnit: row.unit,
       rateLabel,
-      boostedFrom: !s.upTo && s.previousRateText ? s.previousRateText : undefined,
+      boostedFrom: !s.upTo && s.previousRateText && row === s.rateRows[0] ? s.previousRateText : undefined,
       estimate,
-      note: s.supplementRateCategory ? `${name}’s rate for supplements` : undefined,
+      note: condition || (rowCategory ? `${name}’s rate for supplements` : undefined),
       cashbackUrl: s.cashbackUrl,
-      offerLine: s.supplementRateCategory
-        ? `${s.supplementRateText} cashback on ${s.supplementRateCategory}`
-        : `Flat ${s.supplementRateText} cashback on ${name}`,
+      offerLine: rowCategory ? `${rateText} cashback on ${rowCategory}` : `Flat ${rateText} cashback on ${name}`,
     };
   });
   return rows.sort((a, b) => {

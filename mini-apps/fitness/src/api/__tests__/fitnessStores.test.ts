@@ -60,17 +60,25 @@ describe('store pages', () => {
     expect(fk.supplementRateCategory).toBe('Food & Nutrition');
   });
 
-  it('gives a tiered store with no matching row no supplement rate', () => {
-    const entry = { ...storeEntry('flipkart')!, fitnessRateMatch: undefined };
-    const fk = mapFitnessStorePage(flipkart, entry)!;
+  it('gives a tiered store with no row covering supplements no supplement rate', () => {
+    // Same page, but every row's wording now names something else.
+    const noNutrition = JSON.parse(JSON.stringify(flipkart).replace(/Food & Nutrition/g, 'Fashion'));
+    const fk = mapFitnessStorePage(noNutrition, storeEntry('flipkart')!)!;
     expect(fk.supplementRate).toBeNull();
     expect(fk.supplementRateText).toBe('');
+  });
+
+  it('keeps every rate row with its own wording', () => {
+    const fk = mapFitnessStorePage(flipkart, storeEntry('flipkart')!)!;
+    expect(fk.rateRows.length).toBeGreaterThan(1);
+    expect(fk.rateRows.every((r) => r.details.length > 0)).toBe(true);
   });
 
   it('uses the headline rate for a single-rate store, and ranks unknown rates last', () => {
     const mb = categoryStores.find((s) => s.slug === 'muscleblaze-coupon-codes-perks')!;
     expect(mb.supplementRate).toBe(mb.rate);
-    const fk = mapFitnessStorePage(flipkart, { ...storeEntry('flipkart')!, fitnessRateMatch: undefined })!;
+    const noNutrition = JSON.parse(JSON.stringify(flipkart).replace(/Food & Nutrition/g, 'Fashion'));
+    const fk = mapFitnessStorePage(noNutrition, storeEntry('flipkart')!)!;
     const sorted = sortBySupplementRate([fk, ...categoryStores]);
     expect(sorted[sorted.length - 1].slug).toBe('flipkart');
     for (let i = 1; i < sorted.length - 1; i++) {

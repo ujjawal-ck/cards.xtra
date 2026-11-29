@@ -7,6 +7,11 @@
  */
 import { publicAssetUrl, type OfferCashback } from './offersMapper';
 import type { FitnessStoreEntry, StoreKind } from '../data/fitnessStores';
+import { SUPPLEMENT_TERMS } from '../data/shelfTerms';
+import { bestCoveringRow, type RateRowLike } from '../lib/rateScope';
+
+/** One rate row from the store's payload, in the API's own words. */
+export interface FitnessRateRow extends RateRowLike {}
 
 export interface FitnessStore {
   slug: string;
@@ -23,11 +28,19 @@ export interface FitnessStore {
   /** True when the store has category-wise rates, so the headline is "up to". */
   upTo: boolean;
   /**
+   * Every rate row the payload gave (headline first), each with the text that
+   * says what it covers. Whether a row applies to a product is decided from
+   * that text (lib/rateScope), never from a store or brand name in the app.
+   */
+  rateRows: FitnessRateRow[];
+  /**
    * The rate that applies to protein and supplements, used for every rupee
    * estimate and for "where to buy" ranking (PM review P0-02). For a store
-   * with one rate it is the headline rate. For a store with category-wise
-   * rates it is the row matched by `fitnessRateMatch`, or null when no row
-   * matches: then the app shows no rupee figure ("Rate varies by product").
+   * with one rate it is the headline rate. For a store with several rows it
+   * is the best row whose own wording covers supplements (lib/rateScope), or
+   * null when none does: then the app shows no rupee figure ("Rate varies by
+   * product"). Which row applies to a given BRAND is decided per brand in
+   * lib/whereToBuy and lib/catalogRates, from the same wording.
    */
   supplementRate: number | null;
   supplementRateUnit: 'percent' | 'flat';
@@ -48,10 +61,18 @@ function formatRate(n: number, unit: 'percent' | 'flat'): string {
   return unit === 'flat' ? `₹${pretty(n)}` : `${pretty(n)}%`;
 }
 
+const CATEGORY_WORDS = /food\s*&\s*nutrition|sports\s+nutrition|health\s*&\s*wellness|supplements?|nutrition|protein/i;
+
 /** The category named in a rate row's details ("Cashback on Food & Nutrition"). */
-function rateCategory(details: string | undefined, match: RegExp): string {
-  const m = String(details ?? '').match(match);
+function rateCategory(details: string | undefined): string {
+  const m = String(details ?? '').match(CATEGORY_WORDS);
   return m ? m[0] : '';
+}
+
+function toRow(r: OfferCashback | undefined): FitnessRateRow | null {
+  const amount = Number(r?.amount);
+  if (!r || !isFinite(amount) || amount <= 0) return null;
+  return { amount, unit: r.payment_type === 'flat' ? 'flat' : 'percent', details: String(r.details ?? '').trim() };
 }
 
 /**
@@ -74,19 +95,24 @@ export function mapFitnessStore(
   const prev = Number(cb?.strike_out_value ?? 0);
   const tiered = secondaryRates.length > 0 || Number(attributes?.secondary_cashback_count ?? 0) > 0;
 
+  const rateRows = [cb, ...secondaryRates].map(toRow).filter((r): r is FitnessRateRow => r !== null);
+  const anyWording = rateRows.some((r) => r.details);
+
+  // The rate that applies to supplements in general: the best row whose own
+  // wording covers them ("all orders", or a category row naming nutrition).
+  // A row for one brand ("Hyuga Brand Products") does not. A list row with no
+  // wording at all and no extra rates is a single-rate store: its headline.
   let supplementRate: number | null = null;
   let supplementRateUnit: 'percent' | 'flat' = rateUnit;
   let supplementRateCategory = '';
-  if (!tiered) {
+  if (!anyWording && !tiered) {
     supplementRate = rate;
-  } else if (entry.fitnessRateMatch) {
-    const match = entry.fitnessRateMatch;
-    const row = [cb, ...secondaryRates].find((r) => r && match.test(String(r.details ?? '')));
-    const amount = Number(row?.amount);
-    if (row && isFinite(amount) && amount > 0) {
-      supplementRate = amount;
-      supplementRateUnit = row.payment_type === 'flat' ? 'flat' : 'percent';
-      supplementRateCategory = rateCategory(row.details, match);
+  } else {
+    const hit = bestCoveringRow(rateRows, SUPPLEMENT_TERMS);
+    if (hit) {
+      supplementRate = hit.row.amount;
+      supplementRateUnit = hit.row.unit;
+      supplementRateCategory = hit.coverage === 'match' ? rateCategory(hit.row.details) : '';
     }
   }
 
@@ -100,6 +126,7 @@ export function mapFitnessStore(
     rateText: formatRate(rate, rateUnit),
     previousRateText: isFinite(prev) && prev > 0 && prev < rate ? formatRate(prev, rateUnit) : '',
     upTo: tiered,
+    rateRows,
     supplementRate,
     supplementRateUnit,
     supplementRateText: supplementRate === null ? '' : formatRate(supplementRate, supplementRateUnit),

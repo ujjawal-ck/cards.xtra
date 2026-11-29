@@ -1,16 +1,10 @@
-import category from '../../api/__fixtures__/prod.fitness_category.json';
-import flipkart from '../../api/__fixtures__/prod.store_flipkart.json';
-import { mapFitnessCategory, mapFitnessStorePage } from '../../api/fitnessStoresMapper';
+import { stores } from './storeFixtures';
 import { FITNESS_STORES, storeEntry } from '../../data/fitnessStores';
 import { BRANDS } from '../../data/catalog/brands';
 import { PRODUCTS } from '../../data/catalog/products';
 import { topRateForBrand, upToCashbackText, productFacts, packLabel, servingsPerPack, sharedRate, sharedRateLine } from '../catalogRates';
 import { clockTime } from '../clockTime';
 
-const stores = [
-  ...mapFitnessCategory(category, FITNESS_STORES.filter((s) => s.source === 'health-beauty')),
-  mapFitnessStorePage(flipkart, storeEntry('flipkart')!)!,
-];
 const brand = (id: string) => BRANDS.find((b) => b.id === id)!;
 
 test('a product shows the best supplement rate among its brand’s stores', () => {
