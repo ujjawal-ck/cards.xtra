@@ -19,6 +19,7 @@
 import { CK_ROUTES, OTP_ROUTES, canonicalPath, matchRoute } from './routes.js';
 import { UpstreamAuthError, ckSiteToken } from './tokens.js';
 import { createRateLimiter } from './ratelimit.js';
+import { createProducts } from './products.js';
 
 const MAX_BODY_BYTES = 4_400_000; // Vercel rejects bodies over 4.5 MB.
 // maxDuration is 60 s. A user call is one attempt (payouts can take ~30 s).
@@ -48,6 +49,11 @@ export function readConfig(env = process.env) {
     ckBasicPass: env.CK_BASIC_PASS || '',
     // One password for every new account. Empty = keep what the app sent.
     signupPassword: env.SIGNUP_PASSWORD || '',
+    // Internal Product Data API (read-only). Server-side only; never in the app.
+    productBaseUrl: env.PRODUCT_API_BASE_URL || '',
+    productApiKey: env.PRODUCT_API_KEY || '',
+    // Optional comma-separated allow-list of shelf (scrape search) terms.
+    productShelfTerms: env.PRODUCT_SHELF_TERMS || '',
   };
 }
 
@@ -105,6 +111,7 @@ function parseJson(buf) {
 
 export function createApp({ config = readConfig(), fetchImpl = fetch, log = console.log, now } = {}) {
   const siteToken = ckSiteToken(config, fetchImpl);
+  const products = createProducts({ config, fetchImpl });
   // Per IP is loose (many users can share one carrier NAT address); per
   // mobile number is the real guard against SMS flooding.
   const otpPerIp = createRateLimiter({ limit: 30, windowMs: 10 * 60 * 1000, now });
@@ -165,8 +172,16 @@ export function createApp({ config = readConfig(), fetchImpl = fetch, log = cons
         return jsonResponse(200, {
           ok: true,
           ck: Boolean(config.ckApiKey),
+          products: Boolean(config.productApiKey && config.productBaseUrl),
           region: process.env.VERCEL_REGION || 'local',
         });
+      }
+
+      if (fullPath === '/products' || fullPath.startsWith('/products/')) {
+        const res = await products(method, fullPath, url.searchParams);
+        status = res.status;
+        route = 'products';
+        return res;
       }
 
       const m = fullPath.match(/^\/ck(\/.*)$/);
