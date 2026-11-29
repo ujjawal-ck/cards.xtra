@@ -25,7 +25,7 @@
  * the spec calls out). The spec'd 360×102 white-fade wrapper for the
  * tab bar isn't in the current FloatingBottomNav — left as a flag.
  */
-import React, { useRef, useState, useCallback, useEffect } from 'react';
+import React, { useRef, useState, useCallback } from 'react';
 import { View, ScrollView, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
@@ -52,6 +52,8 @@ import type {
 } from '../organisms';
 import { colors, spacing, radius, elevation } from '../tokens';
 import { useEarnings } from '../query/useEarnings';
+import { useOrders } from '../query/useOrders';
+import { OnTheWay } from '../organisms/OnTheWay';
 import { usePaymentInfo } from '../query/usePaymentInfo';
 import { useWithdrawalStatus } from '../query/useWithdrawalStatus';
 import { DEFAULT_MINIMUM_WITHDRAWAL } from '../lib/amountBucket';
@@ -103,18 +105,12 @@ export function EarningsScreen() {
   );
 
 
-  // Replay the All Time Earnings slot-machine roll every time the
-  // Earnings tab comes into focus (not just on first mount). Bumping
-  // this token re-triggers the reels in <Masthead>/<RollingAmount>.
-  const [rollToken, setRollToken] = useState(0);
-  // Replay the slot-machine roll on every focus. The balance refetch itself is
-  // handled inside useEarnings (useRefetchOnFocus), so this only drives the
-  // animation token.
-  // Roll the total only when it changes (design review #17), not on every
-  // tab focus: replaying on each visit felt slow.
-  useEffect(() => {
-    if (earnings?.totalEarnings) setRollToken((t) => t + 1);
-  }, [earnings?.totalEarnings]);
+  // Bar-only reveal (product decision, 29 Nov): the balance shows its exact
+  // amount at once. No count-up or slot roll, so the screen never shows a
+  // figure that isn't real money; only the progress bar animates.
+
+  // Pending orders for "On the way" (the list; each row loads its own expected line).
+  const pendingOrders = useOrders({ status: 'pending' });
 
   // Breakup sheets — tapping the Cashback / Rewards stat card on the
   // masthead opens the matching sheet (Figma 2898:166495 / 2898:165012).
@@ -327,7 +323,6 @@ export function EarningsScreen() {
           <Masthead
             variant="earnings"
             loading={loading}
-            rollToken={rollToken}
             totalEarnings={earnings?.totalEarnings}
             cashbackValue={earnings?.cashbackValue}
             rewardsValue={earnings?.rewardsValue}
@@ -413,6 +408,11 @@ export function EarningsScreen() {
               // the darker saffron-700 default — a single-tone CTA.
               // Explains why the pending amount can't be withdrawn yet.
               onButtonPress={() => earningStatusRef.current?.present()}
+            />
+            <OnTheWay
+              orders={pendingOrders.data ?? []}
+              onPressOrder={(id) => navigation.navigate('OrdersDetail', { id })}
+              onSeeAll={() => navigation.navigate('OrdersList')}
             />
             <AmountActionRow
               iconName="desc-paid"
