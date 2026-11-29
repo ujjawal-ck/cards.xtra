@@ -97,11 +97,7 @@ export function FeedProductCard({ product: p, cashback, onPress }: FeedProductCa
           <Text variant="body12Regular" color={colors.text.secondary}>
             Cashback applies at {cashback.store.name}; rate varies by product
           </Text>
-        ) : (
-          <Text variant="body12Regular" color={colors.text.secondary}>
-            No cashback on this store today
-          </Text>
-        )}
+        ) : null}
         {age.stale ? (
           <Text variant="body12Regular" color={colors.text.secondary}>
             {age.label}. Check the store.

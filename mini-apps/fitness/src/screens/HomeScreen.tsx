@@ -32,6 +32,8 @@ import { ProductCard, PRODUCT_CARD_RAIL_W, InlineMessage } from '../molecules';
 import { BrandRateBars } from '../organisms/BrandRateBars';
 import { ShelfChips } from '../organisms/ShelfChips';
 import { StatusCard } from '../organisms/StatusCard';
+import { MyBrands, type MyBrandRow } from '../organisms/MyBrands';
+import { useWatchedBrands, rateChange } from '../lib/watchedBrands';
 import { homeStatus } from '../lib/homeStatus';
 import { useOrders } from '../query/useOrders';
 import { useEarnings as useEarningsForStatus } from '../query/useEarnings';
@@ -61,7 +63,7 @@ import type { RootStackParamList } from '../navigation/types';
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 /** Hero band height (Figma 360 × 240). */
-const HERO_H = 240;
+const HERO_H = 168;
 /** Saffron fade over the top of the hero image (Figma 110). */
 const HERO_FADE_H = 110;
 /** Search bar height (DS searchbar). */
@@ -478,6 +480,28 @@ export function HomeScreen() {
 
   const { data: shelves } = useShelves();
 
+  // "Your brands": watched brands with today's best store and any rate change.
+  const watched = useWatchedBrands();
+  const myBrandRows = useMemo<MyBrandRow[]>(
+    () =>
+      watched.flatMap((w) => {
+        const b = brandById.get(w.brandId);
+        if (!b) return [];
+        const rate = topRateForBrand(b, stores);
+        const pct = rate && rate.unit === 'percent' ? rate.value : null;
+        return [
+          {
+            brandId: b.id,
+            brandName: b.name,
+            storeName: (rate && stores?.find((s) => s.slug === rate.storeSlug)?.name) || '',
+            rateText: rate ? rateText(rate) : null,
+            change: stores ? rateChange(w.seenRate, pct) : { kind: 'unknown' as const },
+          },
+        ];
+      }),
+    [watched, stores, brandById],
+  );
+
   // The one status line for a signed-in user (lib/homeStatus): late order,
   // money ready, tracked order, or a store visit we are watching.
   const ordersQ = useOrders();
@@ -686,6 +710,8 @@ export function HomeScreen() {
           shelves={shelves ?? []}
           onPressShelf={(s) => navigation.navigate('Shelf', { shelf: s.id, label: s.label })}
         />
+
+        <MyBrands rows={myBrandRows} onPressBrand={(id) => navigation.navigate('Brand', { brandId: id })} />
 
         {/* 3b. Best cashback by brand: live rate at the best store, shared scale */}
         <BrandRateBars rows={brandBars} onPressBrand={(id) => navigation.navigate('Brand', { brandId: id })} />

@@ -26,7 +26,7 @@
  * tab bar isn't in the current FloatingBottomNav — left as a flag.
  */
 import React, { useRef, useState, useCallback } from 'react';
-import { View, ScrollView, RefreshControl } from 'react-native';
+import { View, ScrollView, RefreshControl, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useNavigation, useFocusEffect, useScrollToTop } from '@react-navigation/native';
@@ -50,7 +50,7 @@ import type {
   EarningsBreakupSheetRef,
   EarningStatusSheetRef,
 } from '../organisms';
-import { colors, spacing, radius, elevation } from '../tokens';
+import { colors, spacing, radius, elevation, layout } from '../tokens';
 import { useEarnings } from '../query/useEarnings';
 import { useOrders } from '../query/useOrders';
 import { OnTheWay } from '../organisms/OnTheWay';
@@ -136,6 +136,16 @@ export function EarningsScreen() {
   // Partial data (P0-01): a confirmed amount is unknown → "—", Withdraw paused.
   const partial = !!earnings && earnings.hasData && !earnings.withdrawableKnown;
   // Below the minimum withdrawal (P1-06): progress bar + "How withdrawals work".
+  // No money, no pending orders, no payout: one friendly card instead of four zero rows.
+  const nothingYet =
+    !!earnings &&
+    !loading &&
+    earnings.combinedNum === 0 &&
+    /^₹0(\.0+)?$/.test(earnings.pendingTotal) &&
+    /^₹0(\.0+)?$/.test(earnings.paidTotal) &&
+    (pendingOrders.data?.length ?? 0) === 0 &&
+    withdrawal.kind !== 'inProgress' &&
+    withdrawal.kind !== 'checking';
   const belowMinimum = !!earnings && earnings.withdrawableKnown && earnings.combinedNum < minimum;
 
   const showHowWithdrawalsWork = () =>
@@ -388,6 +398,26 @@ export function EarningsScreen() {
                 ) : undefined
               }
             />
+            {nothingYet ? (
+              <View style={{ padding: spacing[16], gap: spacing[8], borderRadius: radius.xl, backgroundColor: colors.surface.default }}>
+                <Text variant="heading18SemiBold" color={colors.text.primary}>
+                  Nothing tracked yet
+                </Text>
+                <Text variant="body14Regular" color={colors.text.secondary}>
+                  When you shop through GainKaro, your order shows here as tracked within minutes to a few hours. Cashback becomes withdrawable only after the store confirms it.
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => navigation.navigate('Home')}
+                  style={{ minHeight: layout.hitTarget, alignSelf: 'flex-start', justifyContent: 'center', paddingHorizontal: spacing[20], borderRadius: radius.lg, backgroundColor: colors.action.primary.default }}
+                >
+                  <Text variant="body14SemiBold" color={colors.action.primary.text}>
+                    Find a brand
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+            <View style={nothingYet ? { display: 'none' } : undefined}>
             <AmountActionRow
               iconName="desc-pendingcash"
               caption="Pending"
@@ -402,11 +432,13 @@ export function EarningsScreen() {
               // Explains why the pending amount can't be withdrawn yet.
               onButtonPress={() => earningStatusRef.current?.present()}
             />
+            </View>
             <OnTheWay
               orders={pendingOrders.data ?? []}
               onPressOrder={(id) => navigation.navigate('OrdersDetail', { id })}
               onSeeAll={() => navigation.navigate('OrdersList')}
             />
+            <View style={nothingYet ? { display: 'none' } : undefined}>
             <AmountActionRow
               iconName="desc-paid"
               caption="Paid"
@@ -423,6 +455,8 @@ export function EarningsScreen() {
               // Explains the paid amount in a sheet (Cashback Paid).
               onButtonPress={() => paidStatusRef.current?.present()}
             />
+            </View>
+            <View style={nothingYet ? { display: 'none' } : undefined}>
             <AmountActionRow
               iconName="desc-timeline"
               caption={
@@ -445,6 +479,7 @@ export function EarningsScreen() {
               buttonTone="main"
               onButtonPress={() => navigation.navigate('Withdrawals')}
             />
+            </View>
           </View>
 
           {/* 3. List card — composed from <ListRow type='menu-option' />

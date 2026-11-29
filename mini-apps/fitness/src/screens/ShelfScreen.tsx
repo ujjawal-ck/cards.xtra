@@ -103,6 +103,11 @@ export function ShelfScreen() {
                 <Text variant="body12Regular" color={colors.text.secondary}>
                   {total} products. Each price shows how old it is.
                 </Text>
+                {rows.every((r) => productCashback(r, stores).status === 'no-cashback') ? (
+                  <Text variant="body12SemiBold" color={colors.text.secondary}>
+                    CashKaro pays no cashback on the stores selling this shelf today. You can still view products and prices.
+                  </Text>
+                ) : null}
                 <FlatList
                   horizontal
                   showsHorizontalScrollIndicator={false}

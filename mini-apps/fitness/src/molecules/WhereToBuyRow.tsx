@@ -157,8 +157,8 @@ export function WhereToBuyRow(props: WhereToBuyRowProps) {
         {status !== 'no-cashback' && onShopAndEarn ? (
           <Button
             label="Shop & Earn"
-            variant="solid"
-            tone="accent"
+            variant={mostCashback ? 'solid' : 'outline'}
+            tone="main"
             size={36}
             onPress={onShopAndEarn}
             accessibilityLabel={`Shop & Earn on ${storeName}`}

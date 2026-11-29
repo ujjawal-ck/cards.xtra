@@ -9,7 +9,7 @@
  * products and the check still show.
  */
 import React, { useMemo, useState } from 'react';
-import { View, ScrollView, Image } from 'react-native';
+import { View, ScrollView, Image, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -25,6 +25,7 @@ import { brandLogo } from '../assets/images/catalog';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { topRateForBrand, upToCashbackText, sharedRateLine } from '../lib/catalogRates';
 import { buildSellerRows, rateShares, type SellerRow } from '../lib/whereToBuy';
+import { useWatchedBrands, watchBrand, unwatchBrand, markSeen } from '../lib/watchedBrands';
 import { useClickOut } from '../lib/useClickOut';
 import { analytics, Events } from '../analytics';
 import { useCatalog } from '../catalog';
@@ -66,6 +67,21 @@ export function BrandScreen() {
   const products = useMemo(() => PRODUCTS.filter((p) => p.brandId === brand?.id), [brand]);
   const rows: SellerRow[] = useMemo(() => (brand ? buildSellerRows(brand, stores, null) : []), [brand, stores]);
 
+  const top = topRateForBrand(brand, stores);
+  // "Watch this brand": kept on the phone; Home then shows today's best store
+  // and says when the rate moved since you last looked.
+  const watched = useWatchedBrands();
+  const watching = watched.some((w) => w.brandId === brand?.id);
+  const topRate = top && top.unit === 'percent' ? top.value : null;
+  React.useEffect(() => {
+    // Opening the page counts as seeing the current rate.
+    if (brand && watching && stores) void markSeen(brand?.id as string, topRate, top?.storeSlug ?? null);
+  }, [watching, stores, topRate, brand?.id, top?.storeSlug]);
+  const toggleWatch = () => {
+    if (watching) void unwatchBrand(brand?.id as string);
+    else void watchBrand(brand?.id as string, topRate, top?.storeSlug ?? null);
+  };
+
   if (!brand) {
     return (
       <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: colors.background.default }}>
@@ -84,7 +100,6 @@ export function BrandScreen() {
   const shares = useMemo(() => rateShares(rows), [rows]);
   const ratesLoading = !stores && isPending && fetchStatus === 'fetching';
   const ratesFailed = !stores && (isError || fetchStatus === 'paused');
-  const top = topRateForBrand(brand, stores);
   const paying = rows.filter((r) => r.status !== 'no-cashback').length;
   const multiBrand = rows.some((r) => r.status !== 'no-cashback' && storeEntry(r.slug)?.multiBrand);
   const storeLogo = BRAND_STORE_SLUG[brand.id]
@@ -184,6 +199,26 @@ export function BrandScreen() {
               ) : ratesLoading ? (
                 <SkeletonBlock width={spacing[128]} height={spacing[24]} radius={radius.full} />
               ) : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: watching }}
+                accessibilityLabel={watching ? `Stop watching ${brand.name}` : `Watch ${brand.name}`}
+                onPress={toggleWatch}
+                style={{
+                  alignSelf: 'flex-start',
+                  minHeight: layout.hitTarget,
+                  paddingHorizontal: spacing[16],
+                  justifyContent: 'center',
+                  borderRadius: radius.full,
+                  borderWidth: borderWidth.thin,
+                  borderColor: watching ? colors.action.primary.default : colors.border.default,
+                  backgroundColor: watching ? colors.cashback.subtle : colors.surface.default,
+                }}
+              >
+                <Text variant="body14SemiBold" color={watching ? colors.cashback.text : colors.text.primary}>
+                  {watching ? '✓ Watching' : 'Watch this brand'}
+                </Text>
+              </Pressable>
             </View>
           </View>
 
@@ -263,6 +298,9 @@ export function BrandScreen() {
               </Text>
             ) : (
               <View>
+                <Text variant="body12Regular" color={colors.text.secondary} style={{ paddingBottom: spacing[8] }}>
+                  Each bar compares a store's rate with the best one.
+                </Text>
                 {rows.map((r, i) => (
                   <View key={r.slug}>
                     {i > 0 ? <Divider style="solid" /> : null}
