@@ -30,4 +30,10 @@ export const qk = {
     store: (slug: string) => ['ck', 'offer-store', slug] as const,
     fitness: () => ['ck', 'fitness-stores'] as const,
   },
+  products: {
+    shelves: () => ['products', 'shelves'] as const,
+    list: (shelf: string, filters: unknown) => ['products', 'list', shelf, filters] as const,
+    one: (id: string) => ['products', 'one', id] as const,
+    history: (id: string) => ['products', 'history', id] as const,
+  },
 };

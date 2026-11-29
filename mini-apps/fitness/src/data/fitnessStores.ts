@@ -38,6 +38,8 @@ export const FITNESS_STORES: FitnessStoreEntry[] = [
   { slug: 'nutriburst-india-coupons-perks', kind: 'wellness', name: 'Nutriburst', source: 'health-beauty', multiBrand: false },
   { slug: 'flipkart', kind: 'marketplace', name: 'Flipkart', source: 'store-page', multiBrand: true },
   { slug: 'amazon', kind: 'marketplace', name: 'Amazon', source: 'store-page', multiBrand: true },
+  { slug: 'myntra-perks', kind: 'marketplace', name: 'Myntra', source: 'store-page', multiBrand: true },
+  { slug: 'gonoise-coupons-perks', kind: 'marketplace', name: 'Noise', source: 'store-page', multiBrand: false },
 ];
 
 export const STORE_KIND_LABEL: Record<StoreKind, string> = {

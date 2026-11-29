@@ -56,6 +56,10 @@ export type RootStackParamList = {
   /** A partner store's page (live CashKaro offer). `slug` is the offer's
    *  unique_identifier. */
   Store: { slug: string };
+  /** A shelf of the product feed (a scraped search term, e.g. "creatine"). */
+  Shelf: { shelf: string; label?: string };
+  /** One product from the product feed. `id` is "partner:productId". */
+  ProductPage: { id: string };
   /** Products in a category (Figma listing 45:14457). */
   ProductListing: { category: ProductType | 'all'; tag?: ProductTag };
   /** Search products, brands and stores (Figma 48:17137 / 48:17554). */

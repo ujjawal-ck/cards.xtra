@@ -69,6 +69,11 @@ const active = {
   ck: { ...CONFIG[STAGE].ck, appVersion: APP_VERSION_OVERRIDE || CONFIG[STAGE].ck.appVersion },
 };
 
+/** The product feed, through the same BFF (`bff/src/products.js`). No key in the app. */
+export const PRODUCTS_API = {
+  baseUrl: API_BASE_URL ? `${API_BASE_URL}/products` : '',
+};
+
 /** CashKaro config + the headers every CK call shares. */
 export const CK = {
   ...active.ck,

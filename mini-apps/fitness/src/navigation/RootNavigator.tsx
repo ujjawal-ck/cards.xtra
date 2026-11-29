@@ -38,6 +38,8 @@ import { StoreScreen } from '../screens/StoreScreen';
 import { WithdrawalsScreen } from '../screens/WithdrawalsScreen';
 import { ProductScreen } from '../screens/ProductScreen';
 import { ProductListingScreen } from '../screens/ProductListingScreen';
+import { ShelfScreen } from '../screens/ShelfScreen';
+import { ProductPageScreen } from '../screens/ProductPageScreen';
 import { SearchScreen } from '../screens/SearchScreen';
 import { CompareScreen } from '../screens/CompareScreen';
 import { ClickOutTransitionScreen } from '../screens/ClickOutTransitionScreen';
@@ -119,6 +121,8 @@ export function RootNavigator() {
       <Stack.Screen name="Withdrawals" component={WithdrawalsScreen} />
       <Stack.Screen name="Product" component={ProductScreen} />
       <Stack.Screen name="ProductListing" component={ProductListingScreen} />
+      <Stack.Screen name="Shelf" component={ShelfScreen} />
+      <Stack.Screen name="ProductPage" component={ProductPageScreen} />
       <Stack.Screen name="Compare" component={CompareScreen} />
       <Stack.Screen name="Search" component={SearchScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="WithdrawStack" component={WithdrawStack} />

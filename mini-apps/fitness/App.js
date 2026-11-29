@@ -71,6 +71,18 @@ if (problems.length) {
 }
 
 
+const LINKING = {
+  prefixes: ['gainkaro://'],
+  config: {
+    screens: {
+      Shelf: 'shelf/:shelf',
+      ProductPage: 'product/:id',
+      Brand: 'brand/:brandId',
+      Store: 'store/:slug',
+    },
+  },
+};
+
 export default function App() {
   const [fontsLoaded] = useFonts({
     Outfit_400Regular,
@@ -144,6 +156,9 @@ export default function App() {
             <BottomSheetModalProvider>
               <NavigationContainer
                 ref={navRef}
+                // gainkaro://… opens a screen directly: the way notification taps
+                // (and links from CashKaro) will land, and a handle for testing.
+                linking={LINKING}
                 onReady={handleReady}
                 onStateChange={handleStateChange}
               >

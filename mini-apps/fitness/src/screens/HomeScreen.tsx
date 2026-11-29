@@ -30,6 +30,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Text, Icon, SkeletonBlock, RemoteImage } from '../atoms';
 import { ProductCard, PRODUCT_CARD_RAIL_W, InlineMessage } from '../molecules';
 import { BrandRateBars } from '../organisms/BrandRateBars';
+import { ShelfChips } from '../organisms/ShelfChips';
+import { useShelves } from '../query/useProducts';
 import type { BrandRateBarRow } from '../organisms/BrandRateBars';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { useFloatingNavClearance } from '../navigation/floatingNav';
@@ -468,6 +470,8 @@ export function HomeScreen() {
     };
   }, [stores]);
 
+  const { data: shelves } = useShelves();
+
   // One row per brand with a live percent rate, best first (max 5).
   const brandBars = useMemo<BrandRateBarRow[]>(() => {
     const out: BrandRateBarRow[] = [];
@@ -638,6 +642,12 @@ export function HomeScreen() {
         ) : null}
 
         {ratesMessage}
+
+        {/* 3a. Shop by shelf: only shelves the product feed actually holds */}
+        <ShelfChips
+          shelves={shelves ?? []}
+          onPressShelf={(s) => navigation.navigate('Shelf', { shelf: s.id, label: s.label })}
+        />
 
         {/* 3b. Best cashback by brand: live rate at the best store, shared scale */}
         <BrandRateBars rows={brandBars} onPressBrand={(id) => navigation.navigate('Brand', { brandId: id })} />
