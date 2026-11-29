@@ -31,6 +31,12 @@ import { Text, Icon, SkeletonBlock, RemoteImage } from '../atoms';
 import { ProductCard, PRODUCT_CARD_RAIL_W, InlineMessage } from '../molecules';
 import { BrandRateBars } from '../organisms/BrandRateBars';
 import { ShelfChips } from '../organisms/ShelfChips';
+import { StatusCard } from '../organisms/StatusCard';
+import { homeStatus } from '../lib/homeStatus';
+import { useOrders } from '../query/useOrders';
+import { useEarnings as useEarningsForStatus } from '../query/useEarnings';
+import { usePaymentInfo } from '../query/usePaymentInfo';
+import { DEFAULT_MINIMUM_WITHDRAWAL } from '../lib/amountBucket';
 import { useShelves } from '../query/useProducts';
 import type { BrandRateBarRow } from '../organisms/BrandRateBars';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
@@ -472,6 +478,24 @@ export function HomeScreen() {
 
   const { data: shelves } = useShelves();
 
+  // The one status line for a signed-in user (lib/homeStatus): late order,
+  // money ready, tracked order, or a store visit we are watching.
+  const ordersQ = useOrders();
+  const earningsQ = useEarningsForStatus();
+  const paymentQ = usePaymentInfo();
+  const statusLine = useMemo(
+    () =>
+      status === 'authenticated'
+        ? homeStatus({
+            orders: ordersQ.data ?? [],
+            confirmed: earningsQ.data?.withdrawableKnown ? earningsQ.data.combinedNum : null,
+            minimum: paymentQ.data?.paymentThreshold || DEFAULT_MINIMUM_WITHDRAWAL,
+            visits,
+          })
+        : null,
+    [status, ordersQ.data, earningsQ.data, paymentQ.data, visits],
+  );
+
   // One row per brand with a live percent rate, best first (max 5).
   const brandBars = useMemo<BrandRateBarRow[]>(() => {
     const out: BrandRateBarRow[] = [];
@@ -635,7 +659,21 @@ export function HomeScreen() {
         {/* 2–3. Guest strip / signed-in earnings */}
         {status === 'unauthenticated' && !stripDismissed ? <HowCashbackWorks onDismiss={dismissStrip} /> : null}
         {status === 'authenticated' ? (
-          <EarningsStrip onPress={() => navigation.navigate('MainTabs', { screen: 'Earnings' })} />
+          <>
+            <StatusCard
+              status={statusLine}
+              onAction={(s) =>
+                s.action === 'store' && s.storeSlug
+                  ? navigation.navigate('Store', { slug: s.storeSlug })
+                  : s.action === 'orders'
+                    ? navigation.navigate('OrdersList')
+                    : navigation.navigate('MainTabs', { screen: 'Earnings' })
+              }
+            />
+            {statusLine ? null : (
+              <EarningsStrip onPress={() => navigation.navigate('MainTabs', { screen: 'Earnings' })} />
+            )}
+          </>
         ) : null}
         {status === 'authenticated' ? (
           <YourStores visits={visits} stores={stores} onOpen={(slug) => navigation.navigate('Store', { slug })} />
