@@ -22,14 +22,13 @@ import { BackArrowGlyph } from '../organisms/Header';
 import { brandLogo } from '../assets/images/catalog';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { colors, spacing, radius, iconSize, borderWidth, typography, mediaSize, opacity } from '../tokens';
-import { PRODUCTS } from '../data/catalog/products';
-import { BRANDS } from '../data/catalog/brands';
 import { FITNESS_STORES } from '../data/fitnessStores';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { topRateForBrand } from '../lib/catalogRates';
 import { searchCatalog, SEARCH_SUGGESTIONS } from '../lib/catalogSearch';
 import { play } from '../lib/haptics';
 import { analytics, Events } from '../analytics';
+import { useCatalog } from '../catalog';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Search'>;
@@ -38,7 +37,6 @@ const RECENT_KEY = 'gk_recent_searches';
 const RECENT_MAX = 6;
 const SEARCH_H = 48;
 
-const brandById = new Map(BRANDS.map((b) => [b.id, b]));
 const storeRefs = FITNESS_STORES.map((s) => ({ slug: s.slug, name: s.name }));
 
 function SectionTitle({ children }: { children: string }) {
@@ -118,6 +116,7 @@ function ResultRow({
 }
 
 export function SearchScreen() {
+  const { brands: BRANDS, products: PRODUCTS, brandById } = useCatalog();
   const navigation = useNavigation<Nav>();
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>([]);

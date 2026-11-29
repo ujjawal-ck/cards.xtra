@@ -16,15 +16,16 @@ import { Header, VerifySteps } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { colors, spacing, radius, iconSize, elevation, borderWidth, mediaSize } from '../tokens';
 import { catalogImages } from '../assets/images/catalog';
-import { BRANDS } from '../data/catalog/brands';
 import { formatDate } from '../lib/formatDate';
 import { openUrl } from '../lib/openUrl';
 import { play } from '../lib/haptics';
+import { useCatalog } from '../catalog';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export function CheckTubScreen() {
+  const { brands: BRANDS } = useCatalog();
   const navigation = useNavigation<Nav>();
   const [open, setOpen] = useState<string | null>(null);
   const withCheck = BRANDS.filter((b) => b.verifySteps.length > 0);

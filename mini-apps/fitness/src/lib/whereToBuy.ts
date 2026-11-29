@@ -85,7 +85,7 @@ export function buildSellerRows(
         rate: null,
         rateUnit: s.rateUnit,
         estimate: null,
-        note: said ? `${name}: ${said.replace(/^cashback\s+(on|for)\s+/i, '')}` : undefined,
+        note: said ? `The listed rate is for ${said.replace(/^cashback\s+(on|for)\s+/i, '')}` : undefined,
         cashbackUrl: s.cashbackUrl,
         offerLine: `Cashback on ${name}`,
       };

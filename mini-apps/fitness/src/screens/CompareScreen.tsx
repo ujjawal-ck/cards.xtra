@@ -17,8 +17,6 @@ import { Header, ScreenState } from '../organisms';
 import { InlineMessage } from '../molecules';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { colors, spacing, radius, elevation, mediaSize } from '../tokens';
-import { PRODUCTS } from '../data/catalog/products';
-import { BRANDS } from '../data/catalog/brands';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { packLabel } from '../lib/catalogRates';
 import { productImage } from '../assets/images/catalog';
@@ -29,6 +27,7 @@ import { useCompare, removeFromCompare, restoreCompare, COMPARE_MAX } from '../l
 import { toast } from '../lib/toast';
 import { useClickOut } from '../lib/useClickOut';
 import { formatINR } from '../lib/money';
+import { useCatalog } from '../catalog';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -73,6 +72,7 @@ function Metric({ value, label }: { value: string; label: string }) {
 }
 
 export function CompareScreen() {
+  const { brands: BRANDS, products: PRODUCTS } = useCatalog();
   const navigation = useNavigation<Nav>();
   const ids = useCompare();
   const prices = useTypedPrices();

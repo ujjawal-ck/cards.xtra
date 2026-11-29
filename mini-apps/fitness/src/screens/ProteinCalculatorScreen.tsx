@@ -18,8 +18,6 @@ import { SearchBar, WhereToBuyRow } from '../molecules';
 import { Header, ScreenState } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { colors, spacing, radius, borderWidth, motion } from '../tokens';
-import { PRODUCTS } from '../data/catalog/products';
-import { BRANDS } from '../data/catalog/brands';
 import type { Product, ProductType } from '../data/catalog/types';
 import {
   priceBreakdown,
@@ -40,6 +38,7 @@ import Animated from 'react-native-reanimated';
 import { useKeyboardPadding } from '../lib/useKeyboardInset';
 import { analytics, Events } from '../analytics';
 import { play } from '../lib/haptics';
+import { useCatalog, getCatalog } from '../catalog';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'ProteinCalculator'>;
@@ -54,7 +53,7 @@ const TYPE_FILTERS: { id: ProductType | 'all'; label: string }[] = [
 ];
 
 function brandName(id: string): string {
-  return BRANDS.find((b) => b.id === id)?.name ?? '';
+  return getCatalog().brandById.get(id)?.name ?? '';
 }
 
 function packLabel(g: number): string {
@@ -91,6 +90,7 @@ function ProductRow({ product, onPress }: { product: Product; onPress: () => voi
 }
 
 export function ProteinCalculatorScreen() {
+  const { brands: BRANDS, products: PRODUCTS } = useCatalog();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Rt>();
   const kb = useKeyboardPadding();

@@ -29,7 +29,7 @@ test('estimates appear only with a typed price, rounded down to the rupee', () =
 test('a store row for another brand shows the API’s words and no rate', () => {
   const nb = buildSellerRows(on, stores, 2000).find((r) => r.slug === 'nutrabay-coupon-codes-perks')!;
   expect(nb).toMatchObject({ status: 'rate-unknown', estimate: null, offerLine: 'Cashback on Nutrabay' });
-  expect(nb.note).toBe('Nutrabay: Bioabsorb Brand Products');
+  expect(nb.note).toBe('The listed rate is for Bioabsorb Brand Products');
 });
 
 test('a general row ("all orders") applies to any brand, and its own conditions show', () => {

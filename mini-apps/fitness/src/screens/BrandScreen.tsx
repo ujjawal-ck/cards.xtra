@@ -20,8 +20,6 @@ import { ProductCard, WhereToBuyRow, InlineMessage } from '../molecules';
 import { Header, ScreenState, CheckTubCard } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { colors, spacing, radius, iconSize, elevation, layout, borderWidth } from '../tokens';
-import { BRANDS } from '../data/catalog/brands';
-import { PRODUCTS } from '../data/catalog/products';
 import { storeEntry } from '../data/fitnessStores';
 import { brandLogo } from '../assets/images/catalog';
 import { useFitnessStores } from '../query/useFitnessStores';
@@ -29,6 +27,7 @@ import { topRateForBrand, upToCashbackText, sharedRateLine } from '../lib/catalo
 import { buildSellerRows, rateShares, type SellerRow } from '../lib/whereToBuy';
 import { useClickOut } from '../lib/useClickOut';
 import { analytics, Events } from '../analytics';
+import { useCatalog } from '../catalog';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Brand'>;
@@ -54,6 +53,7 @@ function Section({ children }: { children: React.ReactNode }) {
 }
 
 export function BrandScreen() {
+  const { brands: BRANDS, products: PRODUCTS } = useCatalog();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Rt>();
   const brand = BRANDS.find((b) => b.id === params.brandId);

@@ -6,7 +6,7 @@
  *                   "+ about ₹630 back (est.)" only when a price was typed,
  *                   Cobalt "Shop & Earn".
  *   - rate-unknown: "Rate varies by product" + "See rates"; keeps Shop & Earn.
- *   - no-cashback:  greyed, "0% on this brand" / "No cashback right now", no button.
+ *   - no-cashback:  greyed, "No cashback right now", no button.
  */
 import React from 'react';
 import { View, Image, Pressable } from 'react-native';
@@ -47,7 +47,7 @@ export function WhereToBuyRow(props: WhereToBuyRowProps) {
       ? `${rateLabel}${rateLabel && !rateLabel.includes(' on ') ? ' cashback' : ''}`
       : status === 'rate-unknown'
         ? 'Rate varies by product'
-        : '0% on this brand';
+        : 'No cashback right now';
   const a11y = [
     storeName,
     rateText,
@@ -144,11 +144,6 @@ export function WhereToBuyRow(props: WhereToBuyRowProps) {
           {note ? (
             <Text variant="body12Regular" color={colors.text.secondary}>
               {note}
-            </Text>
-          ) : null}
-          {status === 'no-cashback' && !note ? (
-            <Text variant="body12Regular" color={colors.text.secondary}>
-              No cashback right now
             </Text>
           ) : null}
           {status === 'rate-unknown' && onSeeRates ? (

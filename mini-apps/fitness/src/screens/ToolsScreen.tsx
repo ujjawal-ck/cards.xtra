@@ -18,14 +18,13 @@ import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatus
 import { useFloatingNavClearance } from '../navigation/floatingNav';
 import { colors, spacing, radius, iconSize, mediaSize, elevation, opacity, motion } from '../tokens';
 import { catalogImages } from '../assets/images/catalog';
-import { PRODUCTS } from '../data/catalog/products';
-import { BRANDS } from '../data/catalog/brands';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { topRateForBrand } from '../lib/catalogRates';
 import { priceBreakdown, formatPerGram } from '../lib/pricePerGram';
 import { useTypedPrices } from '../lib/typedPrices';
 import { useCompare, clearCompare, restoreCompare } from '../lib/compareStore';
 import { toast } from '../lib/toast';
+import { useCatalog } from '../catalog';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -86,6 +85,7 @@ function ToolCard({
 }
 
 export function ToolsScreen() {
+  const { brands: BRANDS, products: PRODUCTS } = useCatalog();
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const bottomClearance = useFloatingNavClearance();

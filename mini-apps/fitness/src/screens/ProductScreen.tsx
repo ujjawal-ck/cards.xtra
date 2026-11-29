@@ -23,8 +23,6 @@ import { ProductCard, PRODUCT_CARD_RAIL_W, WhereToBuyRow, InlineMessage } from '
 import { Header, MastheadHeader, FooterButtons, ScreenState, CheckTubCard } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { colors, spacing, radius, layout, elevation, iconSize, motion } from '../tokens';
-import { PRODUCTS } from '../data/catalog/products';
-import { BRANDS } from '../data/catalog/brands';
 import { productImage, brandLogo } from '../assets/images/catalog';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { priceBreakdown, parseRupees, formatPerGram } from '../lib/pricePerGram';
@@ -36,6 +34,8 @@ import { formatDate } from '../lib/formatDate';
 import { useClickOut } from '../lib/useClickOut';
 import { analytics, Events } from '../analytics';
 import { play } from '../lib/haptics';
+import { useCatalog } from '../catalog';
+import type { Product } from '../catalog';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Product'>;
@@ -44,7 +44,7 @@ type Rt = RouteProp<RootStackParamList, 'Product'>;
 const IMAGE_H = 320;
 const PLAY_LINK = 'https://play.google.com/store/apps/details?id=com.cashkaro.fitness';
 
-function tagsOf(p: (typeof PRODUCTS)[number]): string[] {
+function tagsOf(p: Product): string[] {
   const out: string[] = [];
   if (p.tags.includes('veg')) out.push('Veg');
   if (p.tags.includes('lactose_free')) out.push('Lactose-free');
@@ -68,6 +68,7 @@ function Fact({ value, label }: { value: string; label: string }) {
 }
 
 export function ProductScreen() {
+  const { brands: BRANDS, products: PRODUCTS } = useCatalog();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Rt>();
   const insets = useSafeAreaInsets();

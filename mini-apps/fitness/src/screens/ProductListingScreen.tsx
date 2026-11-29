@@ -23,8 +23,6 @@ import { ProductCard, InlineMessage } from '../molecules';
 import { Header, ScreenState } from '../organisms';
 import { FocusAwareStatusBar as StatusBar } from '../navigation/FocusAwareStatusBar';
 import { colors, spacing, iconSize, layout } from '../tokens';
-import { PRODUCTS } from '../data/catalog/products';
-import { BRANDS } from '../data/catalog/brands';
 import type { Product, ProductTag, ProductType } from '../data/catalog/types';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { topRateForBrand } from '../lib/catalogRates';
@@ -32,6 +30,7 @@ import { priceBreakdown, formatPerGram } from '../lib/pricePerGram';
 import { useTypedPrices } from '../lib/typedPrices';
 import { dialog } from '../lib/dialog';
 import { play } from '../lib/haptics';
+import { useCatalog } from '../catalog';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'ProductListing'>;
@@ -59,9 +58,9 @@ const TAGS: { id: ProductTag; label: string }[] = [
   { id: 'premium', label: 'Premium' },
 ];
 
-const brandById = new Map(BRANDS.map((b) => [b.id, b]));
 
 export function ProductListingScreen() {
+  const { brands: BRANDS, products: PRODUCTS, brandById } = useCatalog();
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Rt>();
   const [category, setCategory] = useState<ProductType | 'all'>(params?.category ?? 'all');

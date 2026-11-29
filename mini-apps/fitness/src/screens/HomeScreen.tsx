@@ -44,11 +44,10 @@ import { clockTime } from '../lib/clockTime';
 import { relativeDay } from '../lib/formatDate';
 import { loadClickOutLog, type ClickOutVisit } from '../lib/clickOutStore';
 import { topRateForBrand, sharedRate, sharedRateLine, rateText } from '../lib/catalogRates';
-import { PRODUCTS } from '../data/catalog/products';
-import { BRANDS } from '../data/catalog/brands';
 import type { Brand, Product, ProductType } from '../data/catalog/types';
 import type { FitnessStore } from '../api/fitnessStoresMapper';
 import { analytics, Events } from '../analytics';
+import { useCatalog } from '../catalog';
 import type { RootStackParamList } from '../navigation/types';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -90,7 +89,6 @@ const BRAND_STORE_SLUG: Record<string, string> = {
   truebasics: 'truebasics-coupons-perks',
 };
 
-const brandById = new Map(BRANDS.map((b) => [b.id, b]));
 
 function SectionHeader({
   title,
@@ -363,10 +361,14 @@ function YourStores({
         {visits.map((v) => {
           const live = stores?.find((s) => s.slug === v.slug);
           const logo = live?.logo ?? v.logo;
+          // Only a rate whose own wording covers supplements; a headline that is
+          // for one brand ("Hyuga Brand Products") is not shown as the store's rate.
           const rate = live
-            ? live.supplementRateCategory
-              ? `${live.supplementRateText} on ${live.supplementRateCategory}`
-              : `${live.rateText} cashback`
+            ? live.supplementRate === null
+              ? 'Rate varies by product'
+              : live.supplementRateCategory
+                ? `${live.supplementRateText} on ${live.supplementRateCategory}`
+                : `${live.supplementRateText} cashback`
             : null;
           return (
             <Pressable
@@ -423,6 +425,7 @@ function YourStores({
 }
 
 export function HomeScreen() {
+  const { brands: BRANDS, products: PRODUCTS, brandById } = useCatalog();
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
   const { scrollY, onScroll } = useScrollY();
