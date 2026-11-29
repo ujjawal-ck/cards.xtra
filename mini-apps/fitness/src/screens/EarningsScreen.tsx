@@ -54,6 +54,7 @@ import { colors, spacing, radius, elevation } from '../tokens';
 import { useEarnings } from '../query/useEarnings';
 import { useOrders } from '../query/useOrders';
 import { OnTheWay } from '../organisms/OnTheWay';
+import { BalanceHero } from '../organisms/BalanceHero';
 import { usePaymentInfo } from '../query/usePaymentInfo';
 import { useWithdrawalStatus } from '../query/useWithdrawalStatus';
 import { DEFAULT_MINIMUM_WITHDRAWAL } from '../lib/amountBucket';
@@ -320,10 +321,12 @@ export function EarningsScreen() {
               dark card sits at the same 16-px gutter as the rows + list
               below. Wrapping it in another paddingHorizontal:16 would
               double the inset and shift the card off-axis. */}
-          <Masthead
-            variant="earnings"
+          <BalanceHero
             loading={loading}
-            totalEarnings={earnings?.totalEarnings}
+            withdrawable={earnings?.combined ?? '—'}
+            confirmed={earnings?.combinedNum ?? 0}
+            minimum={minimum}
+            showProgress={belowMinimum && minimum > 1}
             cashbackValue={earnings?.cashbackValue}
             rewardsValue={earnings?.rewardsValue}
             onCashbackPress={() => cashbackSheetRef.current?.present()}
@@ -372,7 +375,7 @@ export function EarningsScreen() {
               }
               onButtonPress={belowMinimum ? showHowWithdrawalsWork : handleWithdraw}
               footer={
-                belowMinimum && earnings && (minimum <= 1 || earnings.combinedNum <= 0) ? (
+                belowMinimum && earnings && minimum <= 1 ? (
                   // An empty bar or "₹1 to go" says nothing. With no confirmed
                   // money yet (or a token ₹1 minimum from the API) say what
                   // actually unlocks a withdrawal instead.
@@ -381,17 +384,7 @@ export function EarningsScreen() {
                       ? 'You can withdraw as soon as any cashback is confirmed.'
                       : `You can withdraw once ${formatINR(minimum)} is confirmed.`}
                   </Text>
-                ) : belowMinimum && earnings ? (
-                  <View style={{ gap: spacing[6] }}>
-                    <ProgressBar
-                      value={earnings.combinedNum / minimum}
-                      accessibilityLabel={`${formatINR(earnings.combinedNum)} of ${formatINR(minimum)} minimum withdrawal`}
-                    />
-                    <Text variant="body12Regular" color={colors.text.secondary}>
-                      {formatINR(earnings.combinedNum)} of {formatINR(minimum)} ·{' '}
-                      {formatINR(Math.max(0, minimum - earnings.combinedNum))} to go
-                    </Text>
-                  </View>
+                  // (Progress toward the minimum lives in the balance hero above.)
                 ) : undefined
               }
             />
