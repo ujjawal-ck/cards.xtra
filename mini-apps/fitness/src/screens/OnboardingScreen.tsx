@@ -131,9 +131,9 @@ interface OnboardingSlide {
 // full-bleed with the headline / CTA floating on top. Each carries its
 // own headline; the headline crossfades to match once a slide settles.
 const SLIDES: OnboardingSlide[] = [
-  { id: 'slide-1', image: catalogImages.onboarding1, headline: 'Find more protein per rupee' },
-  { id: 'slide-2', image: catalogImages.onboarding2, aspect: 1.5, headline: 'Compare where to buy, earn cashback' },
-  { id: 'slide-3', image: catalogImages.onboarding3, headline: 'Check your tub the brand’s own way' },
+  { id: 'slide-1', image: catalogImages.onboarding1, headline: 'Same brand. Different cashback.' },
+  { id: 'slide-2', image: catalogImages.onboarding2, aspect: 1.5, headline: 'See what each store pays for your brand' },
+  { id: 'slide-3', image: catalogImages.onboarding3, headline: 'We watch your orders and tell you what changes' },
 ];
 
 // Seamless infinite loop: append a clone of slide 1 after the last real
@@ -750,8 +750,8 @@ export function OnboardingScreen() {
           <View style={{ width: PAGE_W, height: '100%', backgroundColor: colors.surface.dark }}>
             {/* Saffron top half, dark bottom: the art sits in the middle at
                 close to its real size instead of a blurry 3x full-bleed. */}
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: colors.action.primary.default }} />
-            <View style={{ position: 'absolute', left: 0, right: 0, top: '22%', width: '100%', aspectRatio: item.aspect ?? 1 }}>
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '56%', backgroundColor: colors.action.primary.default }} />
+            <View style={{ position: 'absolute', left: 0, right: 0, top: '30%', width: '100%', aspectRatio: item.aspect ?? 1 }}>
               <Image
                 source={item.image}
                 resizeMode="cover"

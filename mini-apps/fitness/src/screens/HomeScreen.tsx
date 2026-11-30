@@ -33,7 +33,7 @@ import { BrandRateBars } from '../organisms/BrandRateBars';
 import { ShelfChips } from '../organisms/ShelfChips';
 import { StatusCard } from '../organisms/StatusCard';
 import { MyBrands, type MyBrandRow } from '../organisms/MyBrands';
-import { useWatchedBrands, rateChange } from '../lib/watchedBrands';
+import { useWatchedBrands, rateChange, watchBrand, refillDaysLeft } from '../lib/watchedBrands';
 import { homeStatus } from '../lib/homeStatus';
 import { useOrders } from '../query/useOrders';
 import { useEarnings as useEarningsForStatus } from '../query/useEarnings';
@@ -496,6 +496,7 @@ export function HomeScreen() {
             storeName: (rate && stores?.find((s) => s.slug === rate.storeSlug)?.name) || '',
             rateText: rate ? rateText(rate) : null,
             change: stores ? rateChange(w.seenRate, pct) : { kind: 'unknown' as const },
+            refillDays: refillDaysLeft(w),
           },
         ];
       }),
@@ -700,19 +701,16 @@ export function HomeScreen() {
             )}
           </>
         ) : null}
-        {status === 'authenticated' ? (
-          <YourStores visits={visits} stores={stores} onOpen={(slug) => navigation.navigate('Store', { slug })} />
-        ) : null}
 
         {ratesMessage}
 
-        {/* 3a. Shop by shelf: only shelves the product feed actually holds */}
-        <ShelfChips
-          shelves={shelves ?? []}
-          onPressShelf={(s) => navigation.navigate('Shelf', { shelf: s.id, label: s.label })}
-        />
-
         <MyBrands
+          suggestions={brandBars.slice(0, 6).map((r) => ({ brandId: r.brandId, brandName: r.brandName }))}
+          onWatch={(id) => {
+            const b = brandBars.find((r) => r.brandId === id);
+            analytics.track(Events.BRAND_WATCH, { item_id: id, surface: 'home_picker' });
+            void watchBrand(id, b && b.rate.unit === 'percent' ? b.rate.value : null, b?.rate.storeSlug ?? null);
+          }}
           rows={myBrandRows}
           onPressBrand={(id) => {
             analytics.track(Events.MY_BRAND_OPEN, { item_id: id, rate_change: myBrandRows.find((r) => r.brandId === id)?.change.kind });
@@ -722,6 +720,18 @@ export function HomeScreen() {
 
         {/* 3b. Best cashback by brand: live rate at the best store, shared scale */}
         <BrandRateBars rows={brandBars} onPressBrand={(id) => navigation.navigate('Brand', { brandId: id })} />
+
+        {/* 3a. Shop by shelf: only shelves the product feed actually holds */}
+        <ShelfChips
+          shelves={shelves ?? []}
+          onPressShelf={(s) => navigation.navigate('Shelf', { shelf: s.id, label: s.label })}
+        />
+
+
+        {/* Stores you went through, below the decisions */}
+        {status === 'authenticated' ? (
+          <YourStores visits={visits} stores={stores} onOpen={(slug) => navigation.navigate('Store', { slug })} />
+        ) : null}
 
         {/* 4. Shop by category */}
         <View style={{ backgroundColor: colors.background.emphasis, paddingVertical: spacing[16], gap: spacing[12] }}>

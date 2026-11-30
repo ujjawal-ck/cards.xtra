@@ -11,7 +11,7 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
-import { rateChange, watchBrand, unwatchBrand, markSeen, loadWatchedBrands } from '../watchedBrands';
+import { rateChange, watchBrand, unwatchBrand, markSeen, loadWatchedBrands, refillDaysLeft } from '../watchedBrands';
 
 test('a rate change is claimed only when both rates are known', () => {
   expect(rateChange(5, 7)).toEqual({ kind: 'up', from: 5, to: 7 });
@@ -36,4 +36,13 @@ test('watching a brand remembers the rate seen, and opening it resets the baseli
 test('the list is capped at 8 brands', async () => {
   for (let i = 0; i < 8; i++) await watchBrand(`b${i}`, 1, null);
   expect(await watchBrand('one-too-many', 1, null)).toBe(false);
+});
+
+test('the refill date is the user’s own cycle, never a guess', () => {
+  const NOW = Date.parse('2026-11-30T00:00:00Z');
+  const day = 86400000;
+  expect(refillDaysLeft({}, NOW)).toBeNull();
+  expect(refillDaysLeft({ refillWeeks: 6 }, NOW)).toBeNull(); // no last-bought date yet
+  expect(refillDaysLeft({ refillWeeks: 4, lastBoughtAt: NOW - 20 * day }, NOW)).toBe(8);
+  expect(refillDaysLeft({ refillWeeks: 4, lastBoughtAt: NOW - 30 * day }, NOW)).toBe(-2);
 });

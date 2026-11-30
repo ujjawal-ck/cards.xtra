@@ -25,7 +25,7 @@ import { brandLogo } from '../assets/images/catalog';
 import { useFitnessStores } from '../query/useFitnessStores';
 import { topRateForBrand, upToCashbackText, sharedRateLine } from '../lib/catalogRates';
 import { buildSellerRows, rateShares, type SellerRow } from '../lib/whereToBuy';
-import { useWatchedBrands, watchBrand, unwatchBrand, markSeen } from '../lib/watchedBrands';
+import { useWatchedBrands, watchBrand, unwatchBrand, markSeen, setRefill } from '../lib/watchedBrands';
 import { useClickOut } from '../lib/useClickOut';
 import { analytics, Events } from '../analytics';
 import { useCatalog } from '../catalog';
@@ -71,7 +71,8 @@ export function BrandScreen() {
   // "Watch this brand": kept on the phone; Home then shows today's best store
   // and says when the rate moved since you last looked.
   const watched = useWatchedBrands();
-  const watching = watched.some((w) => w.brandId === brand?.id);
+  const watchedEntry = watched.find((w) => w.brandId === brand?.id);
+  const watching = !!watchedEntry;
   const topRate = top && top.unit === 'percent' ? top.value : null;
   React.useEffect(() => {
     // Opening the page counts as seeing the current rate.
@@ -224,6 +225,39 @@ export function BrandScreen() {
                   {watching ? '✓ Watching' : 'Watch this brand'}
                 </Text>
               </Pressable>
+              {watching ? (
+                <View style={{ gap: spacing[4] }}>
+                  <Text variant="body12Regular" color={colors.text.secondary}>
+                    How often do you buy it? We remind you on Home, no account needed.
+                  </Text>
+                  <View style={{ flexDirection: 'row', gap: spacing[8] }}>
+                    {[4, 6, 8].map((w) => {
+                      const on = watchedEntry?.refillWeeks === w;
+                      return (
+                        <Pressable
+                          key={w}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: on }}
+                          onPress={() => void setRefill(brand.id, on ? null : w)}
+                          style={{
+                            minHeight: layout.hitTarget,
+                            paddingHorizontal: spacing[12],
+                            justifyContent: 'center',
+                            borderRadius: radius.full,
+                            borderWidth: borderWidth.thin,
+                            borderColor: on ? colors.action.primary.default : colors.border.default,
+                            backgroundColor: on ? colors.cashback.subtle : colors.surface.default,
+                          }}
+                        >
+                          <Text variant="body14SemiBold" color={on ? colors.cashback.text : colors.text.primary}>
+                            {w} weeks
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
             </View>
           </View>
 
@@ -308,7 +342,15 @@ export function BrandScreen() {
                 </Text>
                 {rows.map((r, i) => (
                   <View key={r.slug}>
-                    {i > 0 ? <Divider style="solid" /> : null}
+                    {i > 0 && rows[i - 1].status === r.status ? <Divider style="solid" /> : null}
+                    {i > 0 && rows[i - 1].status !== r.status ? (
+                      // A new group: the rows below do not rank on the bars above.
+                      <Text variant="body14SemiBold" color={colors.text.secondary} style={{ paddingTop: spacing[16] }}>
+                        {r.status === 'rate-unknown'
+                          ? 'Cashback applies here, but the rate depends on the product'
+                          : 'No cashback today'}
+                      </Text>
+                    ) : null}
                     <WhereToBuyRow
                       storeName={r.name}
                       logo={r.logo}

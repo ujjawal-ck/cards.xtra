@@ -18,6 +18,9 @@ export interface WatchedBrand {
   seenRate: number | null;
   seenStoreSlug: string | null;
   savedAt: number;
+  /** The user's own refill cycle in weeks ("I buy this every 6 weeks"), and when they last bought. */
+  refillWeeks?: number;
+  lastBoughtAt?: number;
 }
 
 let cache: WatchedBrand[] = [];
@@ -74,6 +77,36 @@ export async function markSeen(brandId: string, rate: number | null, storeSlug: 
   cache = cache.map((b, j) => (j === i ? { ...b, seenRate: rate, seenStoreSlug: storeSlug } : b));
   emit();
   await persist();
+}
+
+/** The user says how often they buy this brand; the cycle starts now. */
+export async function setRefill(brandId: string, weeks: number | null): Promise<void> {
+  await loadWatchedBrands();
+  cache = cache.map((b) =>
+    b.brandId === brandId
+      ? weeks === null
+        ? { ...b, refillWeeks: undefined, lastBoughtAt: undefined }
+        : { ...b, refillWeeks: weeks, lastBoughtAt: Date.now() }
+      : b,
+  );
+  emit();
+  await persist();
+}
+
+/** "I just bought it": the cycle restarts today. */
+export async function markBought(brandId: string): Promise<void> {
+  await loadWatchedBrands();
+  cache = cache.map((b) => (b.brandId === brandId && b.refillWeeks ? { ...b, lastBoughtAt: Date.now() } : b));
+  emit();
+  await persist();
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Days until the user's own refill date (can be 0 or negative), or null when they set no cycle. */
+export function refillDaysLeft(w: Pick<WatchedBrand, 'refillWeeks' | 'lastBoughtAt'>, now: number = Date.now()): number | null {
+  if (!w.refillWeeks || !w.lastBoughtAt) return null;
+  return Math.ceil((w.lastBoughtAt + w.refillWeeks * 7 * DAY - now) / DAY);
 }
 
 export function useWatchedBrands(): WatchedBrand[] {
